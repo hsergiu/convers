@@ -1,0 +1,19 @@
+[package]
+name = "audio_processor"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "audio_processor"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.20", features = ["extension-module"] }
+numpy = "0.20"
+cpal = "0.15"
+ringbuf = "0.3"
+realfft = "3.3"
+rubato = "0.14"
+tokio = { version = "1.0", features = ["rt-multi-thread", "time"] }
+reqwest = { version = "0.11", features = ["json", "rustls-tls"] }
+serde_json = "1.0"

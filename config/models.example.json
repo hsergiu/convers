@@ -1,0 +1,41 @@
+{
+  "vad": {
+    "provider": "silero",
+    "onnx": false
+  },
+  "stt": {
+    "provider": "auto",
+    "model_name": "small",
+    "device": "cpu",
+    "compute_type": "int8"
+  },
+  "llm": {
+    "provider": "ollama",
+    "priority_models": [
+      "llama3:8b",
+      "llama3:8b-instruct",
+      "llama3.1:8b-instruct"
+    ],
+    "request_url": "http://localhost:11434/api/generate",
+    "request_payload": {
+      "model": "llama3:8b",
+      "stream": false,
+      "options": {
+        "temperature": 0.7,
+        "max_tokens": 150
+      }
+    },
+    "timeout": 10.0,
+    "headers": {}
+  },
+  "tts": {
+    "provider": "coqui-tts",
+    "model_name": "tts_models/en/ljspeech/vits",
+    "use_gpu": "auto"
+  },
+  "agent": {
+    "interrupt_min_duration": 0.8,
+    "post_speech_grace": 0.5,
+    "energy_threshold": 0.015
+  }
+}
