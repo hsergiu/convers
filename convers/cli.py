@@ -152,7 +152,7 @@ def _print_spans() -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="voice_agent")
+    parser = argparse.ArgumentParser(prog="convers")
     sub = parser.add_subparsers(dest="cmd")
 
     diag = sub.add_parser("diagnose", help="List providers + run a self-test.")

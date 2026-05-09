@@ -13,7 +13,7 @@ import pytest
 
 
 def test_package_imports() -> None:
-    pkg = importlib.import_module("voice_agent")
+    pkg = importlib.import_module("convers")
     assert hasattr(pkg, "HybridVoiceAgent")
 
 

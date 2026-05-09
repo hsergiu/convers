@@ -901,7 +901,7 @@ def _ensure_self_signed_cert(cert_dir: Path, lan_ip: str) -> Tuple[Path, Path]:
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     subject = issuer = x509.Name(
         [
-            x509.NameAttribute(NameOID.COMMON_NAME, "voice_agent"),
+            x509.NameAttribute(NameOID.COMMON_NAME, "convers"),
         ]
     )
     san_entries: list = [
