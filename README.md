@@ -5,8 +5,6 @@ to first audio on an RTX 4070 SUPER, llama-server + XTTS streaming.[^bench]
 Local-first. No remote API keys; the only HTTP endpoints it talks to
 are on `127.0.0.1`.
 
-![phone UI screenshot](screenshot-phone.png)
-
 ## What it does
 
 - Full-duplex turn-taking with a real barge-in cancellation chain.
