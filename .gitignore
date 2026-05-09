@@ -7,3 +7,11 @@ __pycache__
 TUTORIAL.md
 AGENTS.md
 voice_agent_data/
+
+# build artifacts
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# environments
+.env
