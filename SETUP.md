@@ -13,10 +13,7 @@ If you already installed convers and just want to start it, jump to
 
 ### Required
 
-Python 3.11 or 3.12. Python 3.13 will not work today because the
-bundled Rust audio extension uses `pyo3 = 0.20`, which caps at 3.12.
-If you must use 3.13, set `VOICE_AGENT_FORCE_PYTHON_AUDIO=1` and
-accept the higher-latency Python audio path.
+Python 3.11 or 3.12
 
 ### Recommended system packages
 
@@ -41,41 +38,20 @@ Higher latency, otherwise identical behaviour.
 
 ## Install
 
-### Quick install (the 80%-case)
+### Quick install
 
-Local-only voice agent with VAD + STT + TTS + local LLM:
+Local-only voice agent with VAD + STT + TTS + browser UI + local LLM:
 
     git clone <your-fork>.git convers
     cd convers
     # If you don't have uv:
     #   curl -LsSf https://astral.sh/uv/install.sh | sh
-    uv sync --python 3.12 --extra audio --extra vad --extra stt --extra tts
+    uv sync --python 3.12 --extra audio --extra vad --extra stt --extra tts --extra browser
 
 `uv sync` creates `.venv/` automatically, resolves the dependency
 graph, writes `uv.lock` for reproducibility, and installs everything.
 Run commands inside the env via `uv run <cmd>` or activate
 `.venv/bin/activate` the usual way.
-
-### Full install (everything turned on)
-
-    uv sync --all-extras
-
-This pulls in audio, vad, stt, tts, piper, torch, emotion, graph,
-vision, browser, and dev. Pick what you need:
-
-| Extra | What you get | When |
-|---|---|---|
-| `audio` | sounddevice + soundfile + pygame | always |
-| `vad` | silero-vad | always |
-| `stt` | faster-whisper | always |
-| `tts` | coqui-tts | always (or `piper` instead) |
-| `piper` | piper-tts | for streaming TTS or non-XTTS languages |
-| `torch` | PyTorch (CUDA 12.4 wheels via `[tool.uv.sources]`) | required by Coqui TTS, wav2vec2, vision |
-| `emotion` | transformers (wav2vec2 emotion) | optional |
-| `graph` | kuzu | optional |
-| `vision` | mediapipe + pillow + opencv-python | optional |
-| `browser` | fastapi + uvicorn + cryptography | required for the phone-as-mic UI |
-| `dev` | pytest + pytest-asyncio | running the test suite |
 
 uv (not pip) is the recommended install path because the project pins
 Torch to CUDA 12.4 wheels via `[tool.uv.sources]`. pip needs manual
@@ -194,48 +170,6 @@ container locally and point convers at it:
 
 Boot log should show `tools enabled: web_search`. Trigger by saying
 "search the web for X".
-
-### Optional: speaker verification
-
-Drops voices that are not the registered user (TV, family, podcasts)
-before they reach STT. Default `speaker.provider = "null"` accepts
-everything. To gate STT on a registered voice:
-
-    pip install -e ".[speaker]"
-    sox in.wav -r 16000 -c 1 voice_agent_data/enrollment.wav   # ~30s of you talking
-    # set in config/models.json:
-    #   "speaker": { "provider": "ecapa", "enabled": true,
-    #                "centroid_path": "./voice_agent_data/speaker_centroid.npy" }
-    python scripts/enroll_speaker.py voice_agent_data/enrollment.wav
-    python cli.py
-
-Conservative on uncertainty: if the model fails to load or the
-centroid is missing, the verifier passes everything through, so you
-cannot lock yourself out. About 50 to 80 ms of listen-loop blocking
-per utterance during verification.
-
-### Optional: non-English language
-
-`--language <code>` plumbs the chosen language to STT and TTS at
-once. XTTS-v2 covers 17 languages but not Romanian; use Piper for
-Romanian:
-
-    # one-time: download the official ro_RO Piper voice
-    mkdir -p voice_agent_data/piper && cd voice_agent_data/piper
-    wget https://huggingface.co/rhasspy/piper-voices/resolve/main/ro/ro_RO/mihai/medium/ro_RO-mihai-medium.onnx
-    wget https://huggingface.co/rhasspy/piper-voices/resolve/main/ro/ro_RO/mihai/medium/ro_RO-mihai-medium.onnx.json
-    cd ../..
-
-    python cli.py --config config/models.ro.json --language ro
-
-`config/models.ro.json` is a complete drop-in profile (multilingual
-STT, Piper TTS, `language: ro` everywhere). Boot fails fast with a
-clear error if the voice file is missing or you pair an English-only
-STT model with a non-English language.
-
-For an XTTS-supported language (Spanish, etc.):
-
-    python cli.py --language es --stt-model medium
 
 ---
 

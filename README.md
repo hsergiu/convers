@@ -21,8 +21,6 @@ are on `127.0.0.1`.
   loaded at boot.
 - Browser front-end over HTTPS + WebSocket on your LAN. Your phone is
   the mic and the speaker; no app install.
-- Romanian + 16 other XTTS-v2 languages. Piper covers Romanian since
-  XTTS does not.
 
 ## Run it
 
@@ -73,12 +71,11 @@ flowchart LR
 |------------------------------|--------------|----------------|----------------|---------------------|
 | Local-first defaults         | yes          | bring-your-own | cloud-bias     | yes                 |
 | Real barge-in (interrupt)    | yes          | yes            | yes            | n/a (intent-driven) |
-| Built-in graph memory        | yes (Kùzu)   | no             | no             | no                  |
 | Plugin discovery (entry pts) | yes          | import-time    | import-time    | yes                 |
 | LLM-conversation-driven      | yes          | yes            | yes            | intent-matching     |
 
 The serious peers in this niche are Pipecat (heavier substrate,
-cloud-or-self-host transports, no graph memory), LiveKit Agents
+cloud-or-self-host transports, no built-in memory), LiveKit Agents
 (excellent if you want a cloud SFU, overkill for a LAN-only assistant),
 and the HuggingFace `speech-to-speech` reference repo (no memory, no
 transport abstractions). End-to-end speech models like Moshi and
@@ -90,7 +87,7 @@ pipeline.
 Tested on RTX 4070 SUPER 12 GB. The MoE chat model
 (Qwen3-30B-A3B-2507) needs `--n-cpu-moe 48` on 12 GB cards. Smaller
 GPUs can fall back to `qwen3:8b` via Ollama with about 3 to 5 s to
-first audio instead of 1.4. Apple Silicon: untested. Windows audio
+first audio instead of 1.9. Apple Silicon: untested. Windows audio
 I/O: works only via WSL2.
 
 ## Memory model
@@ -219,8 +216,6 @@ commercial-friendly. Check before deploying:
 | **XTTS-v2 (Coqui)**          | **CPML**           | **no, non-commercial** |
 | Coqui TTS code (idiap fork)  | MPL-2.0            | yes, with conditions |
 | Qwen3-30B-A3B-2507 weights   | Apache-2.0         | yes              |
-| ECAPA-TDNN (SpeechBrain)     | Apache-2.0         | yes              |
-| Kùzu                         | MIT                | yes              |
 
 The default `config/models.json` profile uses XTTS-v2, so the default
 configuration is non-commercial. To go commercial, swap TTS to Piper
