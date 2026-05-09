@@ -18,7 +18,7 @@ def test_package_imports() -> None:
 
 
 def test_contracts_export_protocols() -> None:
-    contracts = importlib.import_module("voice_agent.contracts")
+    contracts = importlib.import_module("convers.contracts")
     for name in (
         "VADProvider",
         "STTProvider",
@@ -31,18 +31,18 @@ def test_contracts_export_protocols() -> None:
         "Transcript",
         "Message",
     ):
-        assert hasattr(contracts, name), f"voice_agent.contracts missing {name}"
+        assert hasattr(contracts, name), f"convers.contracts missing {name}"
 
 
 def test_registry_lists_builtin_groups() -> None:
-    registry = importlib.import_module("voice_agent.registry")
+    registry = importlib.import_module("convers.registry")
     groups = registry.list_groups()
     for group in ("vad", "stt", "tts", "llm", "transport", "memory", "recorder", "event_sink"):
         assert group in groups, f"registry is missing builtin group: {group}"
 
 
 def test_registry_resolves_builtin_providers() -> None:
-    registry = importlib.import_module("voice_agent.registry")
+    registry = importlib.import_module("convers.registry")
     # Resolution should work even if the underlying ML library is missing —
     # we only ask for the class object, never instantiate it.
     for group, name in (
@@ -67,7 +67,7 @@ def test_registry_resolves_builtin_providers() -> None:
 
 
 def test_config_resolves_defaults(tmp_path) -> None:
-    config = importlib.import_module("voice_agent.config")
+    config = importlib.import_module("convers.config")
     model_config, path = config.resolve_model_config(None, None, default_config_path=None)
     assert path is None
     assert model_config.vad.provider == "silero"
@@ -79,28 +79,28 @@ def test_config_resolves_defaults(tmp_path) -> None:
 @pytest.mark.parametrize(
     "module_path",
     [
-        "voice_agent.services.vad.silero",
-        "voice_agent.services.stt.faster_whisper",
-        "voice_agent.services.tts.coqui",
-        "voice_agent.services.tts.piper",
-        "voice_agent.services.tts.xtts",
-        "voice_agent.services.memory.embedder",
-        "voice_agent.services.memory.sqlite_rag",
-        "voice_agent.services.llm.ollama",
-        "voice_agent.services.llm.openai_compat",
-        "voice_agent.services.llm.llamacpp_openai",
-        "voice_agent.services.llm.routing",
-        "voice_agent.services.transport.local",
-        "voice_agent.services.memory.in_memory",
-        "voice_agent.services.memory.sqlite",
-        "voice_agent.services.recorder.null",
-        "voice_agent.services.recorder.local_files",
-        "voice_agent.services.graph.null",
-        "voice_agent.services.graph.sqlite",
-        "voice_agent.services.graph.kuzu",
-        "voice_agent.services.emotion.null",
-        "voice_agent.services.emotion.heuristic",
-        "voice_agent.services.emotion.wav2vec2",
+        "convers.services.vad.silero",
+        "convers.services.stt.faster_whisper",
+        "convers.services.tts.coqui",
+        "convers.services.tts.piper",
+        "convers.services.tts.xtts",
+        "convers.services.memory.embedder",
+        "convers.services.memory.sqlite_rag",
+        "convers.services.llm.ollama",
+        "convers.services.llm.openai_compat",
+        "convers.services.llm.llamacpp_openai",
+        "convers.services.llm.routing",
+        "convers.services.transport.local",
+        "convers.services.memory.in_memory",
+        "convers.services.memory.sqlite",
+        "convers.services.recorder.null",
+        "convers.services.recorder.local_files",
+        "convers.services.graph.null",
+        "convers.services.graph.sqlite",
+        "convers.services.graph.kuzu",
+        "convers.services.emotion.null",
+        "convers.services.emotion.heuristic",
+        "convers.services.emotion.wav2vec2",
     ],
 )
 def test_builtin_service_modules_import(module_path: str) -> None:
@@ -111,7 +111,7 @@ def test_builtin_service_modules_import(module_path: str) -> None:
 
 
 async def test_null_event_sink_swallows_emit() -> None:
-    from voice_agent.registry import load_provider
+    from convers.registry import load_provider
 
     sink = await load_provider("event_sink", "null", {})
     try:
@@ -123,7 +123,7 @@ async def test_null_event_sink_swallows_emit() -> None:
 
 async def test_jsonl_event_sink_writes_one_line_per_emit(tmp_path) -> None:
     import json
-    from voice_agent.registry import load_provider
+    from convers.registry import load_provider
 
     sink = await load_provider("event_sink", "jsonl", {"path": str(tmp_path / "events")})
     try:
@@ -145,7 +145,7 @@ async def test_jsonl_event_sink_writes_one_line_per_emit(tmp_path) -> None:
 
 
 def test_events_module_emit_routes_to_active_sink() -> None:
-    from voice_agent import events as events_bus
+    from convers import events as events_bus
 
     captured = []
 
@@ -178,7 +178,7 @@ async def test_jsonl_emit_after_teardown_is_safe(tmp_path) -> None:
     has been torn down. They drop silently — but the audit trail
     (counter logged on shutdown) still happens."""
 
-    from voice_agent.registry import load_provider
+    from convers.registry import load_provider
 
     sink = await load_provider("event_sink", "jsonl", {"path": str(tmp_path / "events")})
     sink.emit("server", "before.teardown", {"ok": True})
@@ -193,7 +193,7 @@ async def test_jsonl_shutdown_emit_shutdown_is_idempotent(tmp_path) -> None:
     block, leak the writer thread, or raise. This is a regression
     test for the previous sentinel-on-full-queue writer-thread leak."""
 
-    from voice_agent.registry import load_provider
+    from convers.registry import load_provider
 
     sink = await load_provider("event_sink", "jsonl", {"path": str(tmp_path / "events")})
     sink.emit("server", "first", {})
@@ -218,7 +218,7 @@ def test_jsonl_concurrent_emit_does_not_interleave_bytes(tmp_path) -> None:
     import json
     import threading
 
-    from voice_agent.registry import load_provider
+    from convers.registry import load_provider
 
     async def setup_sink():
         return await load_provider("event_sink", "jsonl", {"path": str(tmp_path / "events")})
@@ -256,7 +256,7 @@ def test_jsonable_fallback_for_known_types() -> None:
 
     import numpy as np
 
-    from voice_agent.services.events.jsonl import _jsonable
+    from convers.services.events.jsonl import _jsonable
 
     @dataclasses.dataclass
     class _DC:
@@ -284,7 +284,7 @@ def test_event_sink_privacy_gate_forces_null_when_disabled() -> None:
     must use the null sink regardless of the configured provider name.
     Match the recorder/journal/profile pattern."""
 
-    from voice_agent.config import resolve_model_config
+    from convers.config import resolve_model_config
 
     # enabled=False + provider=jsonl → must still resolve to null at the
     # *agent* level. (Resolving the provider class directly would still
@@ -318,8 +318,8 @@ def test_event_sink_privacy_gate_forces_null_when_disabled() -> None:
 # --- Phase 4 graph -----------------------------------------------------------
 
 async def test_graph_sqlite_roundtrip(tmp_path) -> None:
-    from voice_agent.contracts.memory import Entity, Relation
-    from voice_agent.registry import load_provider
+    from convers.contracts.memory import Entity, Relation
+    from convers.registry import load_provider
 
     g = await load_provider("graph", "sqlite", {"path": str(tmp_path / "g.db")})
     try:
@@ -336,9 +336,9 @@ async def test_graph_sqlite_roundtrip(tmp_path) -> None:
 
 
 async def test_graph_extractor_cross_turn_relation(tmp_path) -> None:
-    from voice_agent.contracts.types import Completion
-    from voice_agent.registry import load_provider
-    from voice_agent.services.graph.extraction import GraphExtractor
+    from convers.contracts.types import Completion
+    from convers.registry import load_provider
+    from convers.services.graph.extraction import GraphExtractor
 
     class StubLLM:
         name = "stub"
@@ -390,7 +390,7 @@ async def test_graph_extractor_cross_turn_relation(tmp_path) -> None:
 
 
 def test_graph_extractor_thinking_strip() -> None:
-    from voice_agent.services.graph.extraction import _parse_json
+    from convers.services.graph.extraction import _parse_json
 
     response = (
         "<think>I should pick {entities}.</think>\n"
@@ -405,7 +405,7 @@ def test_graph_extractor_thinking_strip() -> None:
 
 async def test_emotion_null_no_op() -> None:
     import numpy as np
-    from voice_agent.registry import load_provider
+    from convers.registry import load_provider
 
     p = await load_provider("emotion", "null", {})
     try:
@@ -418,7 +418,7 @@ async def test_emotion_null_no_op() -> None:
 
 async def test_emotion_heuristic_distinguishes_signal_shapes() -> None:
     import numpy as np
-    from voice_agent.registry import load_provider
+    from convers.registry import load_provider
 
     p = await load_provider("emotion", "heuristic", {})
     try:
@@ -447,9 +447,9 @@ async def test_emotion_heuristic_distinguishes_signal_shapes() -> None:
 
 
 def test_emotion_hint_line_format() -> None:
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
-    from voice_agent.contracts.types import EmotionResult
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
+    from convers.contracts.types import EmotionResult
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -477,7 +477,7 @@ def test_emotion_hint_line_format() -> None:
 
 
 def test_sentence_buffer_basics() -> None:
-    from voice_agent.streaming import SentenceBuffer
+    from convers.streaming import SentenceBuffer
 
     sb = SentenceBuffer()
     sb.feed("Hello world. How are you?")
@@ -485,7 +485,7 @@ def test_sentence_buffer_basics() -> None:
 
 
 def test_sentence_buffer_force_flush() -> None:
-    from voice_agent.streaming import SentenceBuffer
+    from convers.streaming import SentenceBuffer
 
     sb = SentenceBuffer(flush_word_count=4)
     sb.feed("one two three four five six seven eight nine ten ")
@@ -494,7 +494,7 @@ def test_sentence_buffer_force_flush() -> None:
 
 
 def test_markdown_stripper_inline_markers() -> None:
-    from voice_agent.streaming import MarkdownStripper
+    from convers.streaming import MarkdownStripper
 
     s = MarkdownStripper()
     out = s.feed("**Pause** before you `speak`.") + s.flush()
@@ -503,7 +503,7 @@ def test_markdown_stripper_inline_markers() -> None:
 
 
 def test_markdown_stripper_bullet_lines() -> None:
-    from voice_agent.streaming import MarkdownStripper
+    from convers.streaming import MarkdownStripper
 
     s = MarkdownStripper()
     text = "Here's how:\n- First step\n- Second step\n* Third step"
@@ -512,7 +512,7 @@ def test_markdown_stripper_bullet_lines() -> None:
 
 
 def test_markdown_stripper_headers_and_quotes() -> None:
-    from voice_agent.streaming import MarkdownStripper
+    from convers.streaming import MarkdownStripper
 
     s = MarkdownStripper()
     text = "# Title\n## Subtitle\n> A quote\nBody."
@@ -521,7 +521,7 @@ def test_markdown_stripper_headers_and_quotes() -> None:
 
 
 def test_markdown_stripper_ordered_list() -> None:
-    from voice_agent.streaming import MarkdownStripper
+    from convers.streaming import MarkdownStripper
 
     s = MarkdownStripper()
     text = "1. one\n2. two\n10) ten"
@@ -532,7 +532,7 @@ def test_markdown_stripper_ordered_list() -> None:
 def test_markdown_stripper_split_marker_across_chunks() -> None:
     """Streaming-safety: ``**`` arriving in two chunks must still strip."""
 
-    from voice_agent.streaming import MarkdownStripper
+    from convers.streaming import MarkdownStripper
 
     s = MarkdownStripper()
     out = s.feed("Say *") + s.feed("*hi**") + s.flush()
@@ -542,7 +542,7 @@ def test_markdown_stripper_split_marker_across_chunks() -> None:
 def test_markdown_stripper_split_line_prefix_across_chunks() -> None:
     """Streaming-safety: ``1. `` arriving in three chunks still strips."""
 
-    from voice_agent.streaming import MarkdownStripper
+    from convers.streaming import MarkdownStripper
 
     s = MarkdownStripper()
     a = s.feed("1")
@@ -554,7 +554,7 @@ def test_markdown_stripper_split_line_prefix_across_chunks() -> None:
 def test_markdown_stripper_preserves_em_dash_and_underscores() -> None:
     """Em-dash, underscores, and ordinary punctuation are not markdown."""
 
-    from voice_agent.streaming import MarkdownStripper
+    from convers.streaming import MarkdownStripper
 
     s = MarkdownStripper()
     text = "It's about — really — file_name.txt and 3.14."
@@ -564,7 +564,7 @@ def test_markdown_stripper_preserves_em_dash_and_underscores() -> None:
 
 
 def test_markdown_stripper_plain_prose_passthrough() -> None:
-    from voice_agent.streaming import MarkdownStripper
+    from convers.streaming import MarkdownStripper
 
     s = MarkdownStripper()
     text = "Hello world. How are you doing today?"
@@ -576,7 +576,7 @@ def test_markdown_stripper_plain_prose_passthrough() -> None:
 def test_markdown_stripper_does_not_strip_period_in_number() -> None:
     """`3.14` mid-sentence is not a list marker (not at line start)."""
 
-    from voice_agent.streaming import MarkdownStripper
+    from convers.streaming import MarkdownStripper
 
     s = MarkdownStripper()
     out = s.feed("Pi is 3.14 roughly.") + s.flush()
@@ -591,7 +591,7 @@ def test_markdown_stripper_first_token_short_circuits() -> None:
     the first character clearly isn't a line-prefix starter.
     """
 
-    from voice_agent.streaming import MarkdownStripper
+    from convers.streaming import MarkdownStripper
 
     s = MarkdownStripper()
     # ``H`` is not in the marker-starter set, so the entire chunk emits
@@ -603,7 +603,7 @@ def test_markdown_stripper_first_token_short_circuits() -> None:
 def test_markdown_stripper_handles_ellipsis_after_marker_strip() -> None:
     """Ellipsis (`…`) and `...` survive the strip — not markdown."""
 
-    from voice_agent.streaming import MarkdownStripper
+    from convers.streaming import MarkdownStripper
 
     s = MarkdownStripper()
     out = s.feed("Wait…\nActually... yes.") + s.flush()
@@ -617,7 +617,7 @@ def test_markdown_stripper_flush_resets_line_start_for_reuse() -> None:
     streaming.py reuses one stripper across tool-dispatch rounds.
     """
 
-    from voice_agent.streaming import MarkdownStripper
+    from convers.streaming import MarkdownStripper
 
     s = MarkdownStripper()
     first = s.feed("First answer.") + s.flush()
@@ -632,7 +632,7 @@ def test_markdown_stripper_drops_lone_marker_at_eof() -> None:
     the partial header marker and the inline strip didn't cover ``#``.
     """
 
-    from voice_agent.streaming import MarkdownStripper
+    from convers.streaming import MarkdownStripper
 
     for marker in ("#", "##", "-", "+", ">", "  - ", "  ##  "):
         s = MarkdownStripper()
@@ -641,7 +641,7 @@ def test_markdown_stripper_drops_lone_marker_at_eof() -> None:
 
 
 def test_markdown_stripper_lone_double_asterisk_at_eof() -> None:
-    from voice_agent.streaming import MarkdownStripper
+    from convers.streaming import MarkdownStripper
 
     s = MarkdownStripper()
     out = s.feed("**") + s.flush()
@@ -655,7 +655,7 @@ def test_markdown_stripper_collapses_double_newlines() -> None:
     future-turn assistant history.
     """
 
-    from voice_agent.streaming import MarkdownStripper
+    from convers.streaming import MarkdownStripper
 
     s = MarkdownStripper()
     out = s.feed("Sentence one.\n\nSentence two.\n\n\n\nSentence three.") + s.flush()
@@ -665,7 +665,7 @@ def test_markdown_stripper_collapses_double_newlines() -> None:
 def test_markdown_stripper_drops_leading_newlines() -> None:
     """Stream-start newlines are dropped (no content before them)."""
 
-    from voice_agent.streaming import MarkdownStripper
+    from convers.streaming import MarkdownStripper
 
     s = MarkdownStripper()
     out = s.feed("\n\n\nText.") + s.flush()
@@ -675,7 +675,7 @@ def test_markdown_stripper_drops_leading_newlines() -> None:
 def test_markdown_stripper_collapses_newlines_across_chunk_boundary() -> None:
     """Streaming-safety: ``\\n`` arriving in two chunks still collapses."""
 
-    from voice_agent.streaming import MarkdownStripper
+    from convers.streaming import MarkdownStripper
 
     s = MarkdownStripper()
     out = s.feed("a\n") + s.feed("\n\nb") + s.flush()
@@ -685,7 +685,7 @@ def test_markdown_stripper_collapses_newlines_across_chunk_boundary() -> None:
 def test_markdown_stripper_preserves_single_newline() -> None:
     """A single `\\n` is content (sentence boundary cue for SentenceBuffer)."""
 
-    from voice_agent.streaming import MarkdownStripper
+    from convers.streaming import MarkdownStripper
 
     s = MarkdownStripper()
     out = s.feed("a\nb") + s.flush()
@@ -695,7 +695,7 @@ def test_markdown_stripper_preserves_single_newline() -> None:
 def test_markdown_stripper_normalises_crlf() -> None:
     """``\\r\\n`` collapses to ``\\n``; bare ``\\r`` is dropped."""
 
-    from voice_agent.streaming import MarkdownStripper
+    from convers.streaming import MarkdownStripper
 
     s = MarkdownStripper()
     out = s.feed("line one\r\nline two\rstill two") + s.flush()
@@ -707,7 +707,7 @@ def test_markdown_stripper_does_not_drop_digit_at_eof() -> None:
     not a list marker. Don't strip ambiguous digits.
     """
 
-    from voice_agent.streaming import MarkdownStripper
+    from convers.streaming import MarkdownStripper
 
     s = MarkdownStripper()
     out = s.feed("1") + s.flush()
@@ -715,7 +715,7 @@ def test_markdown_stripper_does_not_drop_digit_at_eof() -> None:
 
 
 def test_openai_compat_thinking_strip() -> None:
-    from voice_agent.services.llm.openai_compat import _split_thinking
+    from convers.services.llm.openai_compat import _split_thinking
 
     text, thinking = _split_thinking("<think>I think it is 2.</think>The answer is 2.")
     assert text.strip() == "The answer is 2."
@@ -734,9 +734,9 @@ async def test_openai_compat_warns_on_finish_reason_length(caplog, monkeypatch) 
     import logging
     from contextlib import asynccontextmanager
 
-    from voice_agent import events as events_bus
-    from voice_agent.contracts.types import Message
-    from voice_agent.services.llm.openai_compat import OpenAICompatLLMProvider
+    from convers import events as events_bus
+    from convers.contracts.types import Message
+    from convers.services.llm.openai_compat import OpenAICompatLLMProvider
 
     sse_lines = [
         'data: {"choices":[{"delta":{"content":"Hello "},"finish_reason":null}]}',
@@ -773,7 +773,7 @@ async def test_openai_compat_warns_on_finish_reason_length(caplog, monkeypatch) 
         lambda src, evt, **kw: captured_events.append((src, evt, kw)),
     )
 
-    caplog.set_level(logging.WARNING, logger="voice_agent.services.llm.openai_compat")
+    caplog.set_level(logging.WARNING, logger="convers.services.llm.openai_compat")
     tokens = []
     async for tok in provider.stream([Message(role="user", content="hi")]):
         tokens.append(tok.text)
@@ -797,9 +797,9 @@ async def test_openai_compat_emits_llm_confidence_when_logprobs_present(
     import math
     from contextlib import asynccontextmanager
 
-    from voice_agent import events as events_bus
-    from voice_agent.contracts.types import Message
-    from voice_agent.services.llm.openai_compat import OpenAICompatLLMProvider
+    from convers import events as events_bus
+    from convers.contracts.types import Message
+    from convers.services.llm.openai_compat import OpenAICompatLLMProvider
 
     # logprobs of -0.1 and -0.5 → probs ~0.905 and ~0.607.
     # geometric mean = exp((-0.1 + -0.5) / 2) = exp(-0.3) ≈ 0.741
@@ -876,9 +876,9 @@ async def test_openai_compat_skips_confidence_when_no_logprobs(monkeypatch) -> N
 
     from contextlib import asynccontextmanager
 
-    from voice_agent import events as events_bus
-    from voice_agent.contracts.types import Message
-    from voice_agent.services.llm.openai_compat import OpenAICompatLLMProvider
+    from convers import events as events_bus
+    from convers.contracts.types import Message
+    from convers.services.llm.openai_compat import OpenAICompatLLMProvider
 
     sse_lines = [
         'data: {"choices":[{"delta":{"content":"plain reply"},"finish_reason":null}]}',
@@ -931,9 +931,9 @@ async def test_openai_compat_does_not_warn_on_clean_finish(caplog, monkeypatch) 
     import logging
     from contextlib import asynccontextmanager
 
-    from voice_agent import events as events_bus
-    from voice_agent.contracts.types import Message
-    from voice_agent.services.llm.openai_compat import OpenAICompatLLMProvider
+    from convers import events as events_bus
+    from convers.contracts.types import Message
+    from convers.services.llm.openai_compat import OpenAICompatLLMProvider
 
     sse_lines = [
         'data: {"choices":[{"delta":{"content":"Done."},"finish_reason":null}]}',
@@ -969,7 +969,7 @@ async def test_openai_compat_does_not_warn_on_clean_finish(caplog, monkeypatch) 
         lambda src, evt, **kw: captured_events.append((src, evt, kw)),
     )
 
-    caplog.set_level(logging.WARNING, logger="voice_agent.services.llm.openai_compat")
+    caplog.set_level(logging.WARNING, logger="convers.services.llm.openai_compat")
     async for _ in provider.stream([Message(role="user", content="hi")]):
         pass
 
@@ -981,8 +981,8 @@ async def test_openai_compat_does_not_warn_on_clean_finish(caplog, monkeypatch) 
 
 
 def test_llamacpp_openai_protocol_and_defaults() -> None:
-    from voice_agent.contracts.llm import LLMProvider
-    from voice_agent.services.llm.llamacpp_openai import LlamaCppOpenAIProvider
+    from convers.contracts.llm import LLMProvider
+    from convers.services.llm.llamacpp_openai import LlamaCppOpenAIProvider
 
     provider = LlamaCppOpenAIProvider()
     assert isinstance(provider, LLMProvider)
@@ -1004,7 +1004,7 @@ async def test_openai_compat_warns_when_api_key_missing(caplog, monkeypatch) -> 
 
     import logging
 
-    from voice_agent.services.llm.openai_compat import OpenAICompatLLMProvider
+    from convers.services.llm.openai_compat import OpenAICompatLLMProvider
 
     # A developer's `OPENAI_API_KEY` would defeat the test silently — strip
     # it so the parent definitely has no key to find.
@@ -1016,7 +1016,7 @@ async def test_openai_compat_warns_when_api_key_missing(caplog, monkeypatch) -> 
     try:
         warnings = [
             r for r in caplog.records
-            if r.name == "voice_agent.services.llm.openai_compat"
+            if r.name == "convers.services.llm.openai_compat"
             and "has no API key" in r.message
         ]
         assert warnings, (
@@ -1039,7 +1039,7 @@ async def test_llamacpp_openai_suppresses_missing_api_key_warning(caplog, monkey
 
     import logging
 
-    from voice_agent.services.llm.llamacpp_openai import LlamaCppOpenAIProvider
+    from convers.services.llm.llamacpp_openai import LlamaCppOpenAIProvider
 
     # Same env scrub as the counter-test — guards against env leakage
     # giving a false-positive suppression.
@@ -1051,7 +1051,7 @@ async def test_llamacpp_openai_suppresses_missing_api_key_warning(caplog, monkey
     try:
         warnings = [
             r for r in caplog.records
-            if r.name == "voice_agent.services.llm.openai_compat"
+            if r.name == "convers.services.llm.openai_compat"
             and "has no API key" in r.message
         ]
         assert not warnings, (
@@ -1064,7 +1064,7 @@ async def test_llamacpp_openai_suppresses_missing_api_key_warning(caplog, monkey
 
 
 async def test_llamacpp_openai_prewarm_safe_when_client_absent() -> None:
-    from voice_agent.services.llm.llamacpp_openai import LlamaCppOpenAIProvider
+    from convers.services.llm.llamacpp_openai import LlamaCppOpenAIProvider
 
     # Pre-setup: _client is None — prewarm must early-return without raising.
     provider = LlamaCppOpenAIProvider()
@@ -1078,7 +1078,7 @@ async def test_llamacpp_openai_prewarm_safe_when_client_absent() -> None:
 
 
 async def test_llamacpp_openai_prewarm_sends_one_token_completion() -> None:
-    from voice_agent.services.llm.llamacpp_openai import LlamaCppOpenAIProvider
+    from convers.services.llm.llamacpp_openai import LlamaCppOpenAIProvider
 
     captured: list[dict] = []
 
@@ -1115,8 +1115,8 @@ async def test_llamacpp_openai_prewarm_sends_one_token_completion() -> None:
 
 
 async def test_routing_streams_local_for_short_query() -> None:
-    from voice_agent.contracts.types import Message, Token, Completion
-    from voice_agent.registry import load_provider, register_provider
+    from convers.contracts.types import Message, Token, Completion
+    from convers.registry import load_provider, register_provider
 
     class _StubLLM:
         name = "_stub"
@@ -1169,8 +1169,8 @@ async def test_routing_streams_local_for_short_query() -> None:
 async def test_in_memory_store_roundtrip() -> None:
     from datetime import datetime, timezone
 
-    from voice_agent.contracts.types import ConversationEvent
-    from voice_agent.registry import load_provider
+    from convers.contracts.types import ConversationEvent
+    from convers.registry import load_provider
 
     store = await load_provider("memory", "in_memory", {"max_chars": 4000})
     try:
@@ -1199,8 +1199,8 @@ async def test_in_memory_store_roundtrip() -> None:
 async def test_sqlite_store_persists_across_setups(tmp_path) -> None:
     from datetime import datetime, timezone
 
-    from voice_agent.contracts.types import ConversationEvent
-    from voice_agent.registry import load_provider
+    from convers.contracts.types import ConversationEvent
+    from convers.registry import load_provider
 
     db_path = tmp_path / "mem.db"
     cfg = {"path": str(db_path), "max_chars": 4000}
@@ -1231,8 +1231,8 @@ async def test_sqlite_store_persists_across_setups(tmp_path) -> None:
 async def test_null_recorder_is_quiet() -> None:
     from datetime import datetime, timezone
 
-    from voice_agent.contracts.types import AudioFrame, ConversationEvent
-    from voice_agent.registry import load_provider
+    from convers.contracts.types import AudioFrame, ConversationEvent
+    from convers.registry import load_provider
 
     import numpy as np
 
@@ -1259,8 +1259,8 @@ async def test_null_recorder_is_quiet() -> None:
 async def test_local_files_recorder_writes_segment(tmp_path) -> None:
     from datetime import datetime, timezone
 
-    from voice_agent.contracts.types import AudioFrame, ConversationEvent
-    from voice_agent.registry import load_provider
+    from convers.contracts.types import AudioFrame, ConversationEvent
+    from convers.registry import load_provider
 
     import numpy as np
 
@@ -1325,7 +1325,7 @@ class _ReflectionStubLLM:
         return None
 
     async def complete(self, messages, tools=None, **kwargs):
-        from voice_agent.contracts.types import Completion
+        from convers.contracts.types import Completion
 
         self.calls += 1
         return Completion(text=self.text, finish_reason=self.finish_reason)
@@ -1341,8 +1341,8 @@ class _ReflectionStubLLM:
 def _make_agent_with_reflection_paths(tmp_path):
     """Construct a HybridVoiceAgent wired to writable paths under tmp_path."""
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     mc.journal.enabled = True
@@ -1353,7 +1353,7 @@ def _make_agent_with_reflection_paths(tmp_path):
 
 
 def test_strip_code_fences_variants() -> None:
-    from voice_agent.agent import HybridVoiceAgent
+    from convers.agent import HybridVoiceAgent
 
     fn = HybridVoiceAgent._strip_code_fences
     # Bare JSON passes through.
@@ -1371,7 +1371,7 @@ def test_strip_code_fences_variants() -> None:
 
 
 async def test_profile_keeps_previous_on_invalid_json(tmp_path) -> None:
-    from voice_agent.contracts.types import Message
+    from convers.contracts.types import Message
 
     agent, mc = _make_agent_with_reflection_paths(tmp_path)
     profile_path = tmp_path / "profile.json"
@@ -1449,8 +1449,8 @@ def test_profile_from_disk_prepended_to_system_prompt(tmp_path) -> None:
     """The persisted profile must show up in the system prompt at agent boot."""
 
     import json
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     profile_path = tmp_path / "profile.json"
     profile_path.write_text(
@@ -1474,8 +1474,8 @@ def test_profile_disabled_does_not_load(tmp_path) -> None:
     """profile.enabled=False must skip the read even if the file exists."""
 
     import json
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     profile_path = tmp_path / "profile.json"
     profile_path.write_text(json.dumps({"preferences": ["x"]}), encoding="utf-8")
@@ -1498,7 +1498,7 @@ def test_browser_play_audio_long_utterance_preserves_start() -> None:
     """
 
     import numpy as np
-    from voice_agent.services.transport.browser import _BrowserAudioBuffer
+    from convers.services.transport.browser import _BrowserAudioBuffer
 
     buf = _BrowserAudioBuffer(sample_rate=16000, chunk_size=1600)
     # Mirror production wiring: ``_handle_websocket`` flips this on at
@@ -1548,7 +1548,7 @@ def test_browser_play_audio_drops_when_no_client_connected() -> None:
     """
 
     import numpy as np
-    from voice_agent.services.transport.browser import _BrowserAudioBuffer
+    from convers.services.transport.browser import _BrowserAudioBuffer
 
     buf = _BrowserAudioBuffer(sample_rate=16000, chunk_size=1600)
     # Default state: no client connected.
@@ -1600,7 +1600,7 @@ def test_browser_play_audio_overflow_drops_newest_not_oldest() -> None:
 
     import queue as _q
     import numpy as np
-    from voice_agent.services.transport.browser import _BrowserAudioBuffer
+    from convers.services.transport.browser import _BrowserAudioBuffer
 
     buf = _BrowserAudioBuffer(sample_rate=16000, chunk_size=1600)
     buf.mark_client_connected(True)
@@ -1650,7 +1650,7 @@ def test_xtts_advertises_streaming_contract() -> None:
     re-introducing the ~10 s first-audio latency this provider exists to
     fix."""
 
-    from voice_agent.services.tts.xtts import XttsTTSProvider
+    from convers.services.tts.xtts import XttsTTSProvider
 
     assert XttsTTSProvider.streaming is True
     assert XttsTTSProvider.name == "xtts"
@@ -1665,7 +1665,7 @@ def test_xtts_to_float32_np_handles_torch_and_numpy_and_int_dtypes() -> None:
     yielded both shapes across versions."""
 
     import numpy as np
-    from voice_agent.services.tts.xtts import _to_float32_np
+    from convers.services.tts.xtts import _to_float32_np
 
     # numpy float32 — passthrough.
     out = _to_float32_np(np.array([0.1, -0.5, 1.0], dtype=np.float32))
@@ -1744,9 +1744,9 @@ async def test_xtts_streaming_pipeline_with_mock_model() -> None:
 
     try:
         # Re-import to catch the patched modules. The provider class is
-        # cached in voice_agent.services.tts.xtts — re-importing the
+        # cached in convers.services.tts.xtts — re-importing the
         # module is a no-op but makes the intent clear.
-        from voice_agent.services.tts.xtts import XttsTTSProvider
+        from convers.services.tts.xtts import XttsTTSProvider
 
         provider = XttsTTSProvider()
         await provider.setup({"speaker": "TestSpeaker", "use_gpu": "false"})
@@ -1817,7 +1817,7 @@ async def test_xtts_setup_unknown_speaker_raises_helpful_error() -> None:
     sys.modules["TTS.api"] = fake_tts_api
 
     try:
-        from voice_agent.services.tts.xtts import XttsTTSProvider
+        from convers.services.tts.xtts import XttsTTSProvider
 
         provider = XttsTTSProvider()
         with pytest.raises(RuntimeError) as excinfo:
@@ -1842,7 +1842,7 @@ def test_browser_audio_buffer_advertises_play_audio_thread_safe() -> None:
     the streaming consumer onto a worker thread (so the listen loop keeps
     polling for barge-in). Regression for the barge-in fix."""
 
-    from voice_agent.services.transport.browser import _BrowserAudioBuffer
+    from convers.services.transport.browser import _BrowserAudioBuffer
 
     assert _BrowserAudioBuffer.play_audio_thread_safe is True
 
@@ -1860,8 +1860,8 @@ def test_streaming_dispatches_to_worker_thread_for_thread_safe_buffer(monkeypatc
 
     import threading as _t
     import time as _time
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -1915,8 +1915,8 @@ def test_streaming_runs_inline_for_main_thread_only_buffer(monkeypatch) -> None:
     blocks the listen loop; barge-in is degraded on that path)."""
 
     import time as _time
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -1951,8 +1951,8 @@ def test_audio_buffer_thread_safe_helper_distinguishes_buffers() -> None:
     worker-dispatch decision. Verify it correctly reads the marker
     attribute and defaults to False (main-thread-only)."""
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -1989,8 +1989,8 @@ def test_update_tts_state_skips_completion_during_streaming(monkeypatch) -> None
     must not preempt the worker's playback-lifecycle ownership.
     """
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -2009,7 +2009,7 @@ def test_update_tts_state_skips_completion_during_streaming(monkeypatch) -> None
     # ``_tts_playing`` is now an FSM-derived property; flip the
     # underlying state to SPEAKING via the FSM rather than via
     # attribute assignment (which would AttributeError).
-    from voice_agent.orchestrator.turn_state import TurnState
+    from convers.orchestrator.turn_state import TurnState
 
     agent._turn_state.transition(TurnState.SPEAKING)
     assert agent._tts_playing is True
@@ -2065,8 +2065,8 @@ def test_post_tts_flush_restores_pre_tts_ambient_not_zeroed() -> None:
     actual room baseline measured before the agent started talking.
     """
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -2123,7 +2123,7 @@ def test_post_tts_flush_restores_pre_tts_ambient_not_zeroed() -> None:
     # Back-to-back TTS without an intervening fresh start must NOT
     # overwrite the snapshot — ambient drifted during TTS bleed and is
     # not a clean baseline.
-    from voice_agent.orchestrator.turn_state import TurnState
+    from convers.orchestrator.turn_state import TurnState
 
     agent._turn_state.transition(TurnState.SPEAKING)
     agent._ambient_energy = 0.08  # polluted
@@ -2145,8 +2145,8 @@ async def test_free_vram_for_reflections_tears_down_tts_stt_then_prewarms_llm() 
     (cloud LLMs etc.).
     """
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -2217,8 +2217,8 @@ def test_back_to_back_streaming_workers_serialize_via_stream_lock(monkeypatch) -
 
     import threading as _t
     import time as _time
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -2288,7 +2288,7 @@ def test_xtts_smooth_tail_fades_and_pads_for_clean_end() -> None:
     the audio device has well-defined silence to play out."""
 
     import numpy as np
-    from voice_agent.services.tts.xtts import _smooth_tail, _TAIL_FADE_S, _TAIL_PAD_S
+    from convers.services.tts.xtts import _smooth_tail, _TAIL_FADE_S, _TAIL_PAD_S
 
     sr = 24000
     # Constant-amplitude buffer 200 ms long (4800 samples).
@@ -2355,7 +2355,7 @@ async def test_xtts_appends_period_to_fragment_without_terminal_punctuation() ->
     sys.modules["TTS.api"] = fake_tts_api
 
     try:
-        from voice_agent.services.tts.xtts import XttsTTSProvider
+        from convers.services.tts.xtts import XttsTTSProvider
 
         provider = XttsTTSProvider()
         await provider.setup({"speaker": "TestSpeaker", "use_gpu": "false"})
@@ -2414,7 +2414,7 @@ def test_xtts_split_for_xtts_chunks_long_input_at_whitespace() -> None:
     on that fragment.  Regression for reviewer's "long-sentence
     assertion crashes silently" finding."""
 
-    from voice_agent.services.tts.xtts import _split_for_xtts, _MAX_INPUT_CHARS
+    from convers.services.tts.xtts import _split_for_xtts, _MAX_INPUT_CHARS
 
     short = "Hello, world."
     assert _split_for_xtts(short, _MAX_INPUT_CHARS) == [short]
@@ -2442,7 +2442,7 @@ def test_agent_tts_cfg_merges_extras_for_provider_specific_keys() -> None:
     setup. Earlier the agent only forwarded model_name + use_gpu, which
     silently dropped these."""
 
-    from voice_agent.config import resolve_model_config
+    from convers.config import resolve_model_config
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     # Simulate a JSON-loaded config with xtts-specific keys in extras.
@@ -2533,8 +2533,8 @@ async def test_sqlite_rag_search_returns_semantically_relevant_turns(tmp_path) -
     with a stub embedder (no Ollama dependency in CI)."""
 
     from datetime import datetime, timezone
-    from voice_agent.contracts.types import ConversationEvent
-    from voice_agent.services.memory.sqlite_rag import SQLiteRAGMemoryStore
+    from convers.contracts.types import ConversationEvent
+    from convers.services.memory.sqlite_rag import SQLiteRAGMemoryStore
 
     store = SQLiteRAGMemoryStore()
     # Inject the stub embedder before setup() — the real OllamaEmbedder
@@ -2587,8 +2587,8 @@ async def test_sqlite_rag_append_survives_embedder_failure(tmp_path) -> None:
     returns an empty list while the embedder is unhealthy."""
 
     from datetime import datetime, timezone
-    from voice_agent.contracts.types import ConversationEvent
-    from voice_agent.services.memory.sqlite_rag import SQLiteRAGMemoryStore
+    from convers.contracts.types import ConversationEvent
+    from convers.services.memory.sqlite_rag import SQLiteRAGMemoryStore
 
     store = SQLiteRAGMemoryStore()
     stub = _StubEmbedder()
@@ -2633,8 +2633,8 @@ async def test_sqlite_rag_similarity_floor_filters_noise(tmp_path) -> None:
     from datetime import datetime, timezone
     from unittest.mock import patch
     import numpy as np
-    from voice_agent.contracts.types import ConversationEvent
-    from voice_agent.services.memory.sqlite_rag import SQLiteRAGMemoryStore
+    from convers.contracts.types import ConversationEvent
+    from convers.services.memory.sqlite_rag import SQLiteRAGMemoryStore
 
     # Custom stub that produces non-orthogonal vectors so we can
     # exercise the floor — real-world embedders behave like this.
@@ -2710,10 +2710,10 @@ async def test_prompt_builder_inserts_volatile_block_after_persona_system(
     becomes empty). Documented as pathological in AGENT_INTERNALS.md §12.
     """
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
-    from voice_agent.contracts.types import Message
-    from voice_agent.memory import ConversationMemory
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
+    from convers.contracts.types import Message
+    from convers.memory import ConversationMemory
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -2755,10 +2755,10 @@ async def test_prompt_builder_inserts_volatile_block_at_zero_when_no_persona(
     (no persona configured), the volatile block lands at index 0 — the
     defensive guard must not mis-displace a non-system head message."""
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
-    from voice_agent.contracts.types import Message
-    from voice_agent.memory import ConversationMemory
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
+    from convers.contracts.types import Message
+    from convers.memory import ConversationMemory
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -2786,9 +2786,9 @@ async def test_prompt_builder_dedups_recall_against_rolling_memory(monkeypatch) 
     not). Without this, the same turn lands in both the rolling block
     and the recall prefix and wastes context."""
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
-    from voice_agent.contracts.types import Message
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
+    from convers.contracts.types import Message
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -2833,7 +2833,7 @@ def test_sqlite_rag_apply_age_decay_disabled_when_half_life_unset() -> None:
 
     import numpy as np
 
-    from voice_agent.services.memory.sqlite_rag import SQLiteRAGMemoryStore
+    from convers.services.memory.sqlite_rag import SQLiteRAGMemoryStore
 
     store = SQLiteRAGMemoryStore()
     sims = np.array([0.9, 0.7, 0.5], dtype=np.float32)
@@ -2850,7 +2850,7 @@ def test_sqlite_rag_apply_age_decay_demotes_older_rows() -> None:
 
     import numpy as np
 
-    from voice_agent.services.memory.sqlite_rag import SQLiteRAGMemoryStore
+    from convers.services.memory.sqlite_rag import SQLiteRAGMemoryStore
 
     store = SQLiteRAGMemoryStore()
     store._recall_half_life_days = 30.0
@@ -2880,7 +2880,7 @@ def test_sqlite_rag_apply_age_decay_floors_negative_age_at_zero() -> None:
 
     import numpy as np
 
-    from voice_agent.services.memory.sqlite_rag import SQLiteRAGMemoryStore
+    from convers.services.memory.sqlite_rag import SQLiteRAGMemoryStore
 
     store = SQLiteRAGMemoryStore()
     store._recall_half_life_days = 30.0
@@ -2905,7 +2905,7 @@ async def test_sqlite_rag_search_ranks_fresh_above_old_with_decay(tmp_path) -> N
 
     import numpy as np
 
-    from voice_agent.services.memory.sqlite_rag import SQLiteRAGMemoryStore
+    from convers.services.memory.sqlite_rag import SQLiteRAGMemoryStore
 
     class _StubEmbedder:
         async def setup(self, cfg):
@@ -2969,8 +2969,8 @@ async def test_sqlite_rag_migrates_existing_db_without_embedding_column(tmp_path
 
     import sqlite3
     from datetime import datetime, timezone
-    from voice_agent.contracts.types import ConversationEvent
-    from voice_agent.services.memory.sqlite_rag import SQLiteRAGMemoryStore
+    from convers.contracts.types import ConversationEvent
+    from convers.services.memory.sqlite_rag import SQLiteRAGMemoryStore
 
     db_path = tmp_path / "legacy.db"
     # Hand-craft a "legacy" DB (no embedding column).
@@ -3029,7 +3029,7 @@ async def test_sqlite_rag_embed_and_store_raw_with_kind_filter(tmp_path) -> None
     ``search()``, callers retrieve those rows independently of the default
     role-based message filter."""
 
-    from voice_agent.services.memory.sqlite_rag import SQLiteRAGMemoryStore
+    from convers.services.memory.sqlite_rag import SQLiteRAGMemoryStore
 
     db_path = tmp_path / "raw.db"
     store = SQLiteRAGMemoryStore()
@@ -3046,7 +3046,7 @@ async def test_sqlite_rag_embed_and_store_raw_with_kind_filter(tmp_path) -> None
         )
         # And a regular conversation row, to verify they're isolated by the filter.
         from datetime import datetime, timezone
-        from voice_agent.contracts.types import ConversationEvent
+        from convers.contracts.types import ConversationEvent
         await store.append(
             ConversationEvent(
                 kind="user",
@@ -3074,7 +3074,7 @@ async def test_sqlite_rag_max_age_days_filters_stale_rows(tmp_path) -> None:
     pollute future RAG retrieval."""
 
     from datetime import datetime, timedelta, timezone
-    from voice_agent.services.memory.sqlite_rag import SQLiteRAGMemoryStore
+    from convers.services.memory.sqlite_rag import SQLiteRAGMemoryStore
 
     db_path = tmp_path / "ttl.db"
     store = SQLiteRAGMemoryStore()
@@ -3120,8 +3120,8 @@ async def test_sqlite_rag_append_still_works_after_helper_extraction(tmp_path) -
 
     import json
     from datetime import datetime, timezone
-    from voice_agent.contracts.types import ConversationEvent
-    from voice_agent.services.memory.sqlite_rag import SQLiteRAGMemoryStore
+    from convers.contracts.types import ConversationEvent
+    from convers.services.memory.sqlite_rag import SQLiteRAGMemoryStore
 
     db_path = tmp_path / "append.db"
     store = SQLiteRAGMemoryStore()
@@ -3176,7 +3176,7 @@ async def test_sqlite_rag_search_with_empty_kinds_returns_empty(tmp_path) -> Non
     """``search(..., kinds=())`` would build ``kind IN ()`` — invalid SQL.
     The empty-tuple case must short-circuit to an empty list, not error."""
 
-    from voice_agent.services.memory.sqlite_rag import SQLiteRAGMemoryStore
+    from convers.services.memory.sqlite_rag import SQLiteRAGMemoryStore
 
     db_path = tmp_path / "empty_kinds.db"
     store = SQLiteRAGMemoryStore()
@@ -3197,7 +3197,7 @@ async def test_sqlite_rag_migrates_db_with_embedding_but_no_metadata(tmp_path) -
     only the missing column, leaving existing rows + embeddings intact."""
 
     import sqlite3
-    from voice_agent.services.memory.sqlite_rag import SQLiteRAGMemoryStore
+    from convers.services.memory.sqlite_rag import SQLiteRAGMemoryStore
 
     db_path = tmp_path / "embedding_only.db"
     conn = sqlite3.connect(str(db_path))
@@ -3245,8 +3245,8 @@ async def test_sqlite_rag_recent_includes_tool_role(tmp_path) -> None:
     and can't apply the evidence-quality rubric."""
 
     from datetime import datetime, timezone
-    from voice_agent.contracts.types import ConversationEvent
-    from voice_agent.services.memory.sqlite_rag import SQLiteRAGMemoryStore
+    from convers.contracts.types import ConversationEvent
+    from convers.services.memory.sqlite_rag import SQLiteRAGMemoryStore
 
     db_path = tmp_path / "tool_recent.db"
     store = SQLiteRAGMemoryStore()
@@ -3288,8 +3288,8 @@ async def test_dispatch_tools_persists_tool_result(monkeypatch) -> None:
     for each tool result so the row lands in the durable store and shows
     up in next session's recall."""
 
-    from voice_agent.contracts.types import Message, ToolCall
-    from voice_agent.orchestrator.prompt import PromptMixin
+    from convers.contracts.types import Message, ToolCall
+    from convers.orchestrator.prompt import PromptMixin
 
     persisted: list = []
 
@@ -3332,7 +3332,7 @@ def test_tool_dispatch_acks_are_short_speakable_sentences() -> None:
     SentenceBuffer.drain_complete would emit them as one unit, and (c)
     contain only spoken-friendly characters (no markdown, no symbols)."""
 
-    from voice_agent.orchestrator.streaming import _TOOL_DISPATCH_ACKS
+    from convers.orchestrator.streaming import _TOOL_DISPATCH_ACKS
 
     assert len(_TOOL_DISPATCH_ACKS) >= 3, "need variety to avoid robot speech"
     for ack in _TOOL_DISPATCH_ACKS:
@@ -3348,7 +3348,7 @@ def test_sentence_buffer_drain_all_between_rounds_preserves_subsequent_feed() ->
     subsequent feed in the next round must produce normal sentences,
     not be garbled by leftover state from before the drain."""
 
-    from voice_agent.streaming import SentenceBuffer
+    from convers.streaming import SentenceBuffer
 
     buf = SentenceBuffer()
     # Round 1: partial sentence that the LLM emitted before requesting
@@ -3376,7 +3376,7 @@ def test_filter_belief_payload_scrubs_considered_but_rejected() -> None:
     and it persists in the persona file forever. The filter must scrub
     technical-flavored entries by the same predicate as opinions."""
 
-    from voice_agent.orchestrator.reflections import ReflectionsMixin
+    from convers.orchestrator.reflections import ReflectionsMixin
 
     payload = {
         "opinions": [],
@@ -3405,8 +3405,8 @@ def test_belief_reflection_prompt_omits_rubric_when_no_tool_calls(monkeypatch, t
     satisfy the schema."""
 
     import asyncio
-    from voice_agent.contracts.types import Completion, Message
-    from voice_agent.orchestrator.reflections import ReflectionsMixin
+    from convers.contracts.types import Completion, Message
+    from convers.orchestrator.reflections import ReflectionsMixin
 
     # We hand the reflection a no-tools transcript and intercept the
     # LLM call to inspect the system prompt.
@@ -3464,7 +3464,7 @@ def test_belief_reflection_prompt_includes_three_step_rubric() -> None:
     search results. Verify the rubric tokens are present so a future
     refactor can't accidentally strip them."""
 
-    from voice_agent.orchestrator.reflections import ReflectionsMixin
+    from convers.orchestrator.reflections import ReflectionsMixin
     import inspect
 
     src = inspect.getsource(ReflectionsMixin._update_agent_beliefs)
@@ -3490,8 +3490,8 @@ def test_summarize_web_search_calls_aggregates_per_call_payloads() -> None:
     single summary: total calls, unique queries, and source distribution
     across reddit vs web hits."""
 
-    from voice_agent.contracts.types import Message
-    from voice_agent.orchestrator.reflections import ReflectionsMixin
+    from convers.contracts.types import Message
+    from convers.orchestrator.reflections import ReflectionsMixin
 
     transcript = [
         Message(role="user", content="search for music"),
@@ -3535,8 +3535,8 @@ def test_summarize_web_search_calls_aggregates_per_call_payloads() -> None:
 def test_summarize_web_search_calls_handles_malformed_payload() -> None:
     """A single malformed JSON tool payload must not skip later rows."""
 
-    from voice_agent.contracts.types import Message
-    from voice_agent.orchestrator.reflections import ReflectionsMixin
+    from convers.contracts.types import Message
+    from convers.orchestrator.reflections import ReflectionsMixin
 
     transcript = [
         Message(role="tool", content="[tool:web_search id=1] not-valid-json"),
@@ -3550,7 +3550,7 @@ def test_summarize_web_search_calls_handles_malformed_payload() -> None:
 def test_summarize_web_search_calls_empty_transcript() -> None:
     """A session with no tool calls returns zero counts."""
 
-    from voice_agent.orchestrator.reflections import ReflectionsMixin
+    from convers.orchestrator.reflections import ReflectionsMixin
 
     summary = ReflectionsMixin._summarize_web_search_calls([])
     assert summary == {
@@ -3568,8 +3568,8 @@ def test_journal_frontmatter_yaml_safe_with_quoted_query(tmp_path) -> None:
     cleanly."""
 
     import json
-    from voice_agent.contracts.types import Message
-    from voice_agent.orchestrator.reflections import ReflectionsMixin
+    from convers.contracts.types import Message
+    from convers.orchestrator.reflections import ReflectionsMixin
 
     tricky = "can't say \"no\" — windows\\path"
     payload = json.dumps({
@@ -3611,7 +3611,7 @@ def test_web_search_classify_source_engine_signal() -> None:
     cross-posts, etc.). The Brave path also surfaces ``redd.it``
     short-links — those must classify as reddit too."""
 
-    from voice_agent.services.tools.web_search import _classify_source
+    from convers.services.tools.web_search import _classify_source
 
     assert _classify_source("https://example.com", engine="reddit") == "reddit"
     assert _classify_source("https://reddit.com/r/python", engine="") == "reddit"
@@ -3625,7 +3625,7 @@ def test_web_search_truncate_snippet() -> None:
     """Long Reddit content must cap at ~250 chars on a word boundary so
     the prompt doesn't bloat. Short snippets pass through unchanged."""
 
-    from voice_agent.services.tools.web_search import _truncate_snippet
+    from convers.services.tools.web_search import _truncate_snippet
 
     short = "a brief snippet"
     assert _truncate_snippet(short) == short
@@ -3645,7 +3645,7 @@ async def test_web_search_call_buckets_reddit_and_web(monkeypatch) -> None:
     independently capped at ``limit``. Verify the merging logic by stubbing
     out the SearxNG provider so we control the raw result list."""
 
-    from voice_agent.services.tools.web_search import WebSearchTool
+    from convers.services.tools.web_search import WebSearchTool
 
     tool = WebSearchTool(searxng_url="http://stub")
 
@@ -3675,7 +3675,7 @@ async def test_web_search_call_caps_each_bucket_independently(monkeypatch) -> No
     compete for the same N slots — so a Reddit-heavy SERP doesn't starve
     the web bucket (and vice versa)."""
 
-    from voice_agent.services.tools.web_search import WebSearchTool
+    from convers.services.tools.web_search import WebSearchTool
 
     tool = WebSearchTool(searxng_url="http://stub")
 
@@ -3701,7 +3701,7 @@ async def test_web_search_per_turn_budget_returns_error_when_exhausted(monkeypat
     an explicit "stop searching" signal so it falls back to its own
     knowledge instead of looping forever."""
 
-    from voice_agent.services.tools.web_search import WebSearchTool, _PER_TURN_BUDGET
+    from convers.services.tools.web_search import WebSearchTool, _PER_TURN_BUDGET
 
     tool = WebSearchTool(searxng_url="http://stub")
 
@@ -3729,7 +3729,7 @@ async def test_web_search_begin_turn_resets_counter(monkeypatch) -> None:
     counter so the budget is actually per-turn, not effectively
     per-session."""
 
-    from voice_agent.services.tools.web_search import WebSearchTool, _PER_TURN_BUDGET
+    from convers.services.tools.web_search import WebSearchTool, _PER_TURN_BUDGET
 
     tool = WebSearchTool(searxng_url="http://stub")
 
@@ -3753,7 +3753,7 @@ async def test_web_search_ingests_results_into_memory_store(monkeypatch) -> None
     the expected metadata shape (source, url, query, fetched_at)."""
 
     import asyncio
-    from voice_agent.services.tools.web_search import WebSearchTool
+    from convers.services.tools.web_search import WebSearchTool
 
     captured: list = []
 
@@ -3799,7 +3799,7 @@ async def test_web_search_private_mode_skips_ingest(monkeypatch) -> None:
     if one is available — search becomes session-local only."""
 
     import asyncio
-    from voice_agent.services.tools.web_search import WebSearchTool
+    from convers.services.tools.web_search import WebSearchTool
 
     captured: list = []
 
@@ -3830,7 +3830,7 @@ async def test_web_search_teardown_drains_pending_ingest(monkeypatch) -> None:
     "Task was destroyed but it is pending!" warning."""
 
     import asyncio
-    from voice_agent.services.tools.web_search import WebSearchTool
+    from convers.services.tools.web_search import WebSearchTool
 
     completed = asyncio.Event()
 
@@ -3861,8 +3861,8 @@ async def test_web_search_recall_round_trip_through_real_sqlite_rag(tmp_path, mo
     gets refactored without the other, this test catches it."""
 
     import asyncio
-    from voice_agent.services.memory.sqlite_rag import SQLiteRAGMemoryStore
-    from voice_agent.services.tools.web_search import WebSearchTool
+    from convers.services.memory.sqlite_rag import SQLiteRAGMemoryStore
+    from convers.services.tools.web_search import WebSearchTool
 
     db_path = tmp_path / "rag_round_trip.db"
     store = SQLiteRAGMemoryStore()
@@ -3907,7 +3907,7 @@ def test_recall_web_search_facts_skips_when_private() -> None:
     prompt."""
 
     import asyncio
-    from voice_agent.orchestrator.prompt import PromptMixin
+    from convers.orchestrator.prompt import PromptMixin
 
     class _Cfg:
         extras = {"private": True}
@@ -3940,7 +3940,7 @@ async def test_web_search_no_providers_returns_error() -> None:
     structured error rather than silently no-op-ing — preserves
     behaviour from before the bucketing change."""
 
-    from voice_agent.services.tools.web_search import WebSearchTool
+    from convers.services.tools.web_search import WebSearchTool
 
     tool = WebSearchTool()  # no env, no params
     result = await tool.call({"query": "x"})
@@ -3957,7 +3957,7 @@ def test_explicit_search_hint_matches_english_and_romanian() -> None:
     the web tool to search anything"); the regex must catch both, in
     EN and RO."""
 
-    from voice_agent.orchestrator.prompt import PromptMixin
+    from convers.orchestrator.prompt import PromptMixin
 
     pat = PromptMixin._EXPLICIT_SEARCH_PATTERN
 
@@ -4009,7 +4009,7 @@ def test_explicit_search_hint_returns_empty_when_tool_not_registered() -> None:
     registered, the nudge would point the LLM at a tool that doesn't
     exist. Should silently no-op."""
 
-    from voice_agent.orchestrator.prompt import PromptMixin
+    from convers.orchestrator.prompt import PromptMixin
 
     class _Stub:
         _EXPLICIT_SEARCH_PATTERN = PromptMixin._EXPLICIT_SEARCH_PATTERN
@@ -4024,7 +4024,7 @@ def test_explicit_search_hint_returns_empty_for_non_search_text() -> None:
     """The hint should only fire when the user used a search trigger.
     Generic questions should pass through with no nudge."""
 
-    from voice_agent.orchestrator.prompt import PromptMixin
+    from convers.orchestrator.prompt import PromptMixin
 
     class _Reg:
         @staticmethod
@@ -4056,8 +4056,8 @@ def test_persona_core_loaded_from_file_at_init(tmp_path) -> None:
     is set, falling back to the inline ``system_prompt`` only if the
     file path is empty/missing."""
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     persona_text = (
         "I am a measured, slightly skeptical companion. "
@@ -4083,8 +4083,8 @@ def test_persona_layered_assembly_combines_all_four_layers(tmp_path) -> None:
     relationship memo. Layer headers must be visible to the LLM."""
 
     import json
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     persona_path = tmp_path / "persona.md"
     persona_path.write_text("Core text.", encoding="utf-8")
@@ -4165,8 +4165,8 @@ def test_persona_layers_disabled_yield_only_core(tmp_path) -> None:
     the persona core (and optionally the user profile if enabled).
     Empty layers must NOT inject empty headers."""
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     persona_path = tmp_path / "p.md"
     persona_path.write_text("Just core.", encoding="utf-8")
@@ -4196,9 +4196,9 @@ async def test_update_agent_beliefs_writes_valid_json(tmp_path, monkeypatch) -> 
     rejection of malformed JSON."""
 
     import json
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
-    from voice_agent.contracts.types import Completion, Message
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
+    from convers.contracts.types import Completion, Message
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     mc.agent_beliefs.enabled = True
@@ -4244,9 +4244,9 @@ async def test_update_agent_beliefs_keeps_previous_on_invalid_llm_output(tmp_pat
     """A malformed reflection must NOT clobber the existing beliefs file."""
 
     import json
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
-    from voice_agent.contracts.types import Completion
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
+    from convers.contracts.types import Completion
 
     beliefs_path = tmp_path / "beliefs.json"
     previous = {"opinions": [{"topic": "tea", "stance": "earl grey, hot", "formed_at": "2026-05-01"}]}
@@ -4276,9 +4276,9 @@ async def test_consolidation_runs_only_after_cadence_or_size_threshold(tmp_path)
 
     import json
     from pathlib import Path
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
-    from voice_agent.contracts.types import Completion
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
+    from convers.contracts.types import Completion
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     mc.persona_consolidation.enabled = True
@@ -4327,8 +4327,8 @@ def test_persona_corrupt_files_quarantined_not_silently_dropped(tmp_path) -> Non
     because the next pass reads the bad file as ``current_text``."""
 
     import json
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     # Beliefs file with valid JSON but wrong root type (a list, not a dict).
     beliefs_path = tmp_path / "beliefs.json"
@@ -4355,7 +4355,7 @@ def test_belief_stoplist_drops_technical_entries() -> None:
     the forbidden technical-vocabulary regex, while preserving genuine
     personality entries."""
 
-    from voice_agent.agent import HybridVoiceAgent
+    from convers.agent import HybridVoiceAgent
 
     payload = {
         "opinions": [
@@ -4399,7 +4399,7 @@ def test_belief_stoplist_does_not_drop_legitimate_metaphor() -> None:
     only unambiguous tech tokens + multi-word dev idioms — single-word
     metaphor-friendly tokens MUST survive."""
 
-    from voice_agent.agent import HybridVoiceAgent
+    from convers.agent import HybridVoiceAgent
 
     metaphors = [
         # Single-word matches that were false positives in the old regex
@@ -4425,7 +4425,7 @@ def test_belief_stoplist_catches_dev_idioms_old_regex_missed() -> None:
     (because they don't match a single bare-noun token) MUST be caught:
     'pattern matching', 'cache miss', 'monorepo', 'rebasing'."""
 
-    from voice_agent.agent import HybridVoiceAgent
+    from convers.agent import HybridVoiceAgent
 
     payload = {
         "opinions": [
@@ -4452,9 +4452,9 @@ async def test_consolidation_applies_stoplist_to_beliefs(tmp_path) -> None:
 
     import json
     from pathlib import Path
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
-    from voice_agent.contracts.types import Completion
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
+    from convers.contracts.types import Completion
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     mc.persona_consolidation.enabled = True
@@ -4508,8 +4508,8 @@ def test_session_end_handlers_include_new_persona_handlers() -> None:
     real session actually triggers them (each is gated on its own
     enabled flag, so disabled features no-op cleanly)."""
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -4536,8 +4536,8 @@ def test_silero_eou_predict_wraps_torch_tensor_at_512_samples() -> None:
     import numpy as np
     import torch
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -4580,8 +4580,8 @@ def test_silero_eou_predict_classifies_below_threshold_as_non_speech() -> None:
 
     import numpy as np
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -4604,8 +4604,8 @@ def test_silero_eou_predict_returns_none_when_unusable() -> None:
 
     import numpy as np
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -4641,8 +4641,8 @@ def test_silero_eou_predict_swallows_model_exception() -> None:
 
     import numpy as np
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -4669,8 +4669,8 @@ def test_silero_eou_skipped_during_idle(monkeypatch) -> None:
 
     import numpy as np
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     mc.extras["agent"] = {"eou_provider": "silero"}
@@ -4764,7 +4764,7 @@ def test_orchestrator_mixins_have_no_name_collisions() -> None:
     guard available — sub-ms.
     """
 
-    from voice_agent.orchestrator import (
+    from convers.orchestrator import (
         LifecycleMixin,
         ListenLoopMixin,
         PersonaMixin,
@@ -4822,7 +4822,7 @@ def test_provider_cfg_merge_typed_fields_override_extras(
     invariant for every group at once so the bug can't rotate.
     """
 
-    from voice_agent.config import resolve_model_config
+    from convers.config import resolve_model_config
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
 
@@ -4885,7 +4885,7 @@ def test_conversation_memory_does_not_trim_user_when_system_prompt_exceeds_max_c
     fed by stable system+RAG context. This regression test pins the fix.
     """
 
-    from voice_agent.memory import ConversationMemory
+    from convers.memory import ConversationMemory
 
     big_system = "x" * 3000  # > max_chars
     memory = ConversationMemory(max_chars=2000, system_prompt=big_system)
@@ -4915,7 +4915,7 @@ def test_conversation_memory_trim_still_caps_long_rolling_history() -> None:
     should drop oldest non-system messages once the rolling budget is
     exceeded, keeping the system prompt + the most recent turns."""
 
-    from voice_agent.memory import ConversationMemory
+    from convers.memory import ConversationMemory
 
     memory = ConversationMemory(max_chars=200, system_prompt="sysprompt")
 
@@ -4952,8 +4952,8 @@ def test_persona_quarantines_when_opinions_is_not_list(tmp_path) -> None:
     """
 
     import json
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     persona_path = tmp_path / "p.md"
     persona_path.write_text("Core text.", encoding="utf-8")
@@ -4999,7 +4999,7 @@ def test_persona_quarantines_when_opinions_is_not_list(tmp_path) -> None:
 def test_language_flag_plumbs_to_stt_and_tts() -> None:
     """``--language ro`` populates both stt.language and tts.language."""
 
-    from voice_agent.config import build_cli_overrides, parse_args
+    from convers.config import build_cli_overrides, parse_args
 
     args = parse_args(["--language", "ro"])
     overrides = build_cli_overrides(args)
@@ -5010,7 +5010,7 @@ def test_language_flag_plumbs_to_stt_and_tts() -> None:
 def test_language_flag_absent_omits_language_overrides() -> None:
     """No ``--language`` → no language keys appear in the override dict."""
 
-    from voice_agent.config import build_cli_overrides, parse_args
+    from convers.config import build_cli_overrides, parse_args
 
     args = parse_args([])
     overrides = build_cli_overrides(args)
@@ -5023,7 +5023,7 @@ def test_language_flag_rejects_unknown_code() -> None:
 
     import pytest
 
-    from voice_agent.config import parse_args
+    from convers.config import parse_args
 
     with pytest.raises(SystemExit):
         parse_args(["--language", "klingon"])
@@ -5032,7 +5032,7 @@ def test_language_flag_rejects_unknown_code() -> None:
 def test_language_flag_resolves_into_model_config() -> None:
     """End-to-end: --language ro reaches the resolved ModelConfig."""
 
-    from voice_agent.config import build_cli_overrides, parse_args, resolve_model_config
+    from convers.config import build_cli_overrides, parse_args, resolve_model_config
 
     args = parse_args(["--language", "es"])
     overrides = build_cli_overrides(args)
@@ -5050,7 +5050,7 @@ def test_xtts_resolve_supported_languages_fallback_when_attr_missing() -> None:
     to the canonical XTTS-v2 list rather than raising AttributeError.
     """
 
-    from voice_agent.services.tts.xtts import XttsTTSProvider, _XTTS_V2_LANGUAGES
+    from convers.services.tts.xtts import XttsTTSProvider, _XTTS_V2_LANGUAGES
 
     p = XttsTTSProvider()
     p._tts = object()  # bare object — no synthesizer attribute
@@ -5062,7 +5062,7 @@ def test_xtts_resolve_supported_languages_reads_runtime_attr() -> None:
 
     from types import SimpleNamespace
 
-    from voice_agent.services.tts.xtts import XttsTTSProvider
+    from convers.services.tts.xtts import XttsTTSProvider
 
     p = XttsTTSProvider()
     p._tts = SimpleNamespace(
@@ -5113,7 +5113,7 @@ def test_xtts_preflight_rejects_unsupported_language_before_model_load(
 
     monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
 
-    from voice_agent.services.tts.xtts import XttsTTSProvider
+    from convers.services.tts.xtts import XttsTTSProvider
 
     p = XttsTTSProvider()
     with pytest.raises(RuntimeError, match="does not support language 'ro'"):
@@ -5152,7 +5152,7 @@ def test_faster_whisper_raises_on_en_model_with_non_en_language(monkeypatch) -> 
     fw_stub.WhisperModel = _StubModel
     monkeypatch.setitem(sys.modules, "faster_whisper", fw_stub)
 
-    from voice_agent.services.stt.faster_whisper import FasterWhisperSTTProvider
+    from convers.services.stt.faster_whisper import FasterWhisperSTTProvider
 
     p = FasterWhisperSTTProvider()
     with pytest.raises(RuntimeError, match="English-only"):
@@ -5162,7 +5162,7 @@ def test_faster_whisper_raises_on_en_model_with_non_en_language(monkeypatch) -> 
 def test_cosine_above_threshold_accepts_aligned_vectors() -> None:
     import numpy as np
 
-    from voice_agent.contracts.speaker import cosine_above_threshold
+    from convers.contracts.speaker import cosine_above_threshold
 
     a = np.array([1.0, 0.0, 0.0], dtype=np.float32)
     b = np.array([1.0, 0.0, 0.0], dtype=np.float32)
@@ -5172,7 +5172,7 @@ def test_cosine_above_threshold_accepts_aligned_vectors() -> None:
 def test_cosine_above_threshold_rejects_orthogonal_vectors() -> None:
     import numpy as np
 
-    from voice_agent.contracts.speaker import cosine_above_threshold
+    from convers.contracts.speaker import cosine_above_threshold
 
     a = np.array([1.0, 0.0, 0.0], dtype=np.float32)
     b = np.array([0.0, 1.0, 0.0], dtype=np.float32)
@@ -5185,7 +5185,7 @@ def test_cosine_above_threshold_rejects_shape_mismatch() -> None:
 
     import numpy as np
 
-    from voice_agent.contracts.speaker import cosine_above_threshold
+    from convers.contracts.speaker import cosine_above_threshold
 
     a = np.array([1.0, 0.0], dtype=np.float32)
     b = np.array([1.0, 0.0, 0.0], dtype=np.float32)
@@ -5200,7 +5200,7 @@ def test_cosine_above_threshold_rejects_zero_norm_vector() -> None:
 
     import numpy as np
 
-    from voice_agent.contracts.speaker import cosine_above_threshold
+    from convers.contracts.speaker import cosine_above_threshold
 
     a = np.array([0.0, 0.0, 0.0], dtype=np.float32)
     b = np.array([1.0, 0.0, 0.0], dtype=np.float32)
@@ -5213,7 +5213,7 @@ async def test_null_speaker_verifier_accepts_everything() -> None:
 
     import numpy as np
 
-    from voice_agent.services.speaker.null import NullSpeakerVerifier
+    from convers.services.speaker.null import NullSpeakerVerifier
 
     verifier = NullSpeakerVerifier()
     await verifier.setup({})
@@ -5227,8 +5227,8 @@ async def test_null_speaker_verifier_accepts_everything() -> None:
 def test_null_speaker_verifier_implements_protocol() -> None:
     """Runtime protocol check: NullSpeakerVerifier satisfies SpeakerVerifier."""
 
-    from voice_agent.contracts.speaker import SpeakerVerifier
-    from voice_agent.services.speaker.null import NullSpeakerVerifier
+    from convers.contracts.speaker import SpeakerVerifier
+    from convers.services.speaker.null import NullSpeakerVerifier
 
     assert isinstance(NullSpeakerVerifier(), SpeakerVerifier), (
         "NullSpeakerVerifier must satisfy the SpeakerVerifier Protocol"
@@ -5238,8 +5238,8 @@ def test_null_speaker_verifier_implements_protocol() -> None:
 def test_speaker_provider_resolves_via_registry() -> None:
     """`speaker` provider group is registered; `null` resolves to NullSpeakerVerifier."""
 
-    from voice_agent.registry import resolve_provider
-    from voice_agent.services.speaker.null import NullSpeakerVerifier
+    from convers.registry import resolve_provider
+    from convers.services.speaker.null import NullSpeakerVerifier
 
     factory = resolve_provider("speaker", "null")
     assert factory is NullSpeakerVerifier
@@ -5254,7 +5254,7 @@ async def test_null_speaker_verifier_conservative_on_adversarial_input() -> None
 
     import numpy as np
 
-    from voice_agent.services.speaker.null import NullSpeakerVerifier
+    from convers.services.speaker.null import NullSpeakerVerifier
 
     verifier = NullSpeakerVerifier()
     await verifier.setup({})
@@ -5287,7 +5287,7 @@ async def test_null_speaker_verifier_embed_returns_none() -> None:
 
     import numpy as np
 
-    from voice_agent.services.speaker.null import NullSpeakerVerifier
+    from convers.services.speaker.null import NullSpeakerVerifier
 
     verifier = NullSpeakerVerifier()
     await verifier.setup({})
@@ -5301,7 +5301,7 @@ async def test_null_speaker_verifier_enroll_is_noop() -> None:
 
     import numpy as np
 
-    from voice_agent.services.speaker.null import NullSpeakerVerifier
+    from convers.services.speaker.null import NullSpeakerVerifier
 
     verifier = NullSpeakerVerifier()
     await verifier.setup({})
@@ -5317,7 +5317,7 @@ def test_speaker_config_resolves_with_typed_fields() -> None:
     field as a string and bite us at compare time.
     """
 
-    from voice_agent.config import SpeakerConfig, resolve_model_config
+    from convers.config import SpeakerConfig, resolve_model_config
 
     mc, _ = resolve_model_config(
         None,
@@ -5346,7 +5346,7 @@ def test_cosine_above_threshold_rejects_object_dtype() -> None:
 
     import numpy as np
 
-    from voice_agent.contracts.speaker import cosine_above_threshold
+    from convers.contracts.speaker import cosine_above_threshold
 
     a = np.array(["x", "y", "z"], dtype=object)
     b = np.array([1.0, 0.0, 0.0], dtype=np.float32)
@@ -5354,7 +5354,7 @@ def test_cosine_above_threshold_rejects_object_dtype() -> None:
 
 
 def test_turn_state_machine_initial_state() -> None:
-    from voice_agent.orchestrator.turn_state import TurnState, TurnStateMachine
+    from convers.orchestrator.turn_state import TurnState, TurnStateMachine
 
     fsm = TurnStateMachine()
     assert fsm.current is TurnState.IDLE
@@ -5363,7 +5363,7 @@ def test_turn_state_machine_initial_state() -> None:
 def test_turn_state_machine_valid_transitions_full_happy_path() -> None:
     """IDLE → INGESTING → VERIFYING → TRANSCRIBING → DRAFTING → SPEAKING → IDLE."""
 
-    from voice_agent.orchestrator.turn_state import TurnState, TurnStateMachine
+    from convers.orchestrator.turn_state import TurnState, TurnStateMachine
 
     fsm = TurnStateMachine()
     fsm.transition(TurnState.INGESTING, reason="speech-onset")
@@ -5383,7 +5383,7 @@ def test_turn_state_machine_skip_states_allowed_under_permissive_policy() -> Non
     back as a separate wrapper.
     """
 
-    from voice_agent.orchestrator.turn_state import TurnState, TurnStateMachine
+    from convers.orchestrator.turn_state import TurnState, TurnStateMachine
 
     fsm = TurnStateMachine()
     fsm.transition(TurnState.SPEAKING, reason="direct")
@@ -5399,8 +5399,8 @@ def test_turn_state_machine_self_transition_is_silent_noop(monkeypatch) -> None:
     semantic keeps the audio path quiet.
     """
 
-    from voice_agent import events as events_bus
-    from voice_agent.orchestrator.turn_state import TurnState, TurnStateMachine
+    from convers import events as events_bus
+    from convers.orchestrator.turn_state import TurnState, TurnStateMachine
 
     captured = []
     monkeypatch.setattr(
@@ -5426,7 +5426,7 @@ def test_turn_state_machine_barge_in_path() -> None:
     """SPEAKING → BARGED → IDLE (clean cancel) AND BARGED → INGESTING
     (user kept talking through the cancel)."""
 
-    from voice_agent.orchestrator.turn_state import TurnState, TurnStateMachine
+    from convers.orchestrator.turn_state import TurnState, TurnStateMachine
 
     fsm = TurnStateMachine()
     fsm.transition(TurnState.INGESTING, reason="onset")
@@ -5448,7 +5448,7 @@ def test_turn_state_machine_subscribers_fire_outside_lock() -> None:
     test would hang.
     """
 
-    from voice_agent.orchestrator.turn_state import TurnState, TurnStateMachine
+    from convers.orchestrator.turn_state import TurnState, TurnStateMachine
 
     fsm = TurnStateMachine()
     captured = []
@@ -5467,7 +5467,7 @@ def test_turn_state_machine_subscribers_fire_outside_lock() -> None:
 def test_turn_state_machine_subscriber_exception_does_not_break_others() -> None:
     """One broken subscriber must not stall transitions for the rest."""
 
-    from voice_agent.orchestrator.turn_state import TurnState, TurnStateMachine
+    from convers.orchestrator.turn_state import TurnState, TurnStateMachine
 
     fsm = TurnStateMachine()
     notified = []
@@ -5487,7 +5487,7 @@ def test_turn_state_machine_subscriber_exception_does_not_break_others() -> None
 
 
 def test_turn_state_machine_unsubscribe_removes_callback() -> None:
-    from voice_agent.orchestrator.turn_state import TurnState, TurnStateMachine
+    from convers.orchestrator.turn_state import TurnState, TurnStateMachine
 
     fsm = TurnStateMachine()
     received = []
@@ -5513,7 +5513,7 @@ def test_turn_state_machine_wait_for_returns_true_on_transition() -> None:
 
     import threading
 
-    from voice_agent.orchestrator.turn_state import TurnState, TurnStateMachine
+    from convers.orchestrator.turn_state import TurnState, TurnStateMachine
 
     fsm = TurnStateMachine()
     fsm.transition(TurnState.INGESTING)
@@ -5545,7 +5545,7 @@ def test_turn_state_machine_wait_for_returns_true_on_transition() -> None:
 def test_turn_state_machine_wait_for_returns_false_on_timeout() -> None:
     """wait_for returns False when target is not reached within timeout."""
 
-    from voice_agent.orchestrator.turn_state import TurnState, TurnStateMachine
+    from convers.orchestrator.turn_state import TurnState, TurnStateMachine
 
     fsm = TurnStateMachine()
     fsm.transition(TurnState.INGESTING)
@@ -5560,9 +5560,9 @@ def test_turn_timing_tracker_emits_summary_on_idle_entry(monkeypatch) -> None:
 
     import time
 
-    from voice_agent import events as events_bus
-    from voice_agent.orchestrator.turn_state import TurnState, TurnStateMachine
-    from voice_agent.orchestrator.turn_timing import TurnTimingTracker
+    from convers import events as events_bus
+    from convers.orchestrator.turn_state import TurnState, TurnStateMachine
+    from convers.orchestrator.turn_timing import TurnTimingTracker
 
     captured = []
     monkeypatch.setattr(
@@ -5618,9 +5618,9 @@ def test_turn_timing_tracker_records_barge_in_flag(monkeypatch) -> None:
     this — verify it's guaranteed-not-emitted, not happen-to-be-skipped.
     """
 
-    from voice_agent import events as events_bus
-    from voice_agent.orchestrator.turn_state import TurnState, TurnStateMachine
-    from voice_agent.orchestrator.turn_timing import TurnTimingTracker
+    from convers import events as events_bus
+    from convers.orchestrator.turn_state import TurnState, TurnStateMachine
+    from convers.orchestrator.turn_timing import TurnTimingTracker
 
     captured = []
     monkeypatch.setattr(
@@ -5654,9 +5654,9 @@ def test_turn_timing_tracker_independent_turns(monkeypatch) -> None:
     """Multiple turns produce one summary each; per-state buckets
     reset between turns (no leakage)."""
 
-    from voice_agent import events as events_bus
-    from voice_agent.orchestrator.turn_state import TurnState, TurnStateMachine
-    from voice_agent.orchestrator.turn_timing import TurnTimingTracker
+    from convers import events as events_bus
+    from convers.orchestrator.turn_state import TurnState, TurnStateMachine
+    from convers.orchestrator.turn_timing import TurnTimingTracker
 
     captured = []
     monkeypatch.setattr(
@@ -5705,9 +5705,9 @@ def test_listen_loop_rejects_utterance_when_speaker_verification_fails() -> None
 
     import numpy as np
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
-    from voice_agent.orchestrator.turn_state import TurnState
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
+    from convers.orchestrator.turn_state import TurnState
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -5765,8 +5765,8 @@ def test_listen_loop_passes_through_when_speaker_verification_disabled() -> None
 
     import numpy as np
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -5799,8 +5799,8 @@ def test_listen_loop_passes_through_when_verifier_raises() -> None:
 
     import numpy as np
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -5914,7 +5914,7 @@ def test_enroll_speaker_script_drives_provider_when_configured(
             return True
 
     # Register the stub under a unique provider name.
-    from voice_agent.registry import _INPROC, register_provider
+    from convers.registry import _INPROC, register_provider
 
     register_provider("speaker", "stub_test", _StubProvider)
 
@@ -5956,8 +5956,8 @@ def test_enroll_speaker_script_drives_provider_when_configured(
 def test_speaker_provider_resolves_ecapa_via_registry() -> None:
     """ECAPA provider is auto-loaded into the registry alongside null."""
 
-    from voice_agent.registry import resolve_provider
-    from voice_agent.services.speaker.ecapa import EcapaSpeakerVerifier
+    from convers.registry import resolve_provider
+    from convers.services.speaker.ecapa import EcapaSpeakerVerifier
 
     factory = resolve_provider("speaker", "ecapa")
     assert factory is EcapaSpeakerVerifier
@@ -5971,9 +5971,9 @@ def test_listen_loop_drives_ingesting_on_utterance_then_idle_on_empty() -> None:
 
     import numpy as np
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
-    from voice_agent.orchestrator.turn_state import TurnState
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
+    from convers.orchestrator.turn_state import TurnState
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -6011,9 +6011,9 @@ def test_listen_loop_drives_ingesting_then_idle_on_duplicate() -> None:
 
     import numpy as np
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
-    from voice_agent.orchestrator.turn_state import TurnState
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
+    from convers.orchestrator.turn_state import TurnState
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -6057,9 +6057,9 @@ def test_timing_tracker_emits_summary_on_idle_after_reflecting(monkeypatch) -> N
     as integration coverage.
     """
 
-    from voice_agent import events as events_bus
-    from voice_agent.orchestrator.turn_state import TurnState, TurnStateMachine
-    from voice_agent.orchestrator.turn_timing import TurnTimingTracker
+    from convers import events as events_bus
+    from convers.orchestrator.turn_state import TurnState, TurnStateMachine
+    from convers.orchestrator.turn_timing import TurnTimingTracker
 
     captured = []
     monkeypatch.setattr(
@@ -6102,9 +6102,9 @@ def test_listen_loop_drives_drafting_after_stt_before_dispatch() -> None:
 
     import numpy as np
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
-    from voice_agent.orchestrator.turn_state import TurnState
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
+    from convers.orchestrator.turn_state import TurnState
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -6143,10 +6143,10 @@ def test_agent_instantiates_turn_state_and_timing_tracker() -> None:
     otherwise nothing in production drives the FSM and ``_tts_playing``
     is permanently False."""
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
-    from voice_agent.orchestrator.turn_state import TurnState, TurnStateMachine
-    from voice_agent.orchestrator.turn_timing import TurnTimingTracker
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
+    from convers.orchestrator.turn_state import TurnState, TurnStateMachine
+    from convers.orchestrator.turn_timing import TurnTimingTracker
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -6163,9 +6163,9 @@ def test_tts_playing_property_tracks_fsm_speaking_state() -> None:
     boolean semantics they had with the stored attribute.
     """
 
-    from voice_agent.agent import HybridVoiceAgent
-    from voice_agent.config import resolve_model_config
-    from voice_agent.orchestrator.turn_state import TurnState
+    from convers.agent import HybridVoiceAgent
+    from convers.config import resolve_model_config
+    from convers.orchestrator.turn_state import TurnState
 
     mc, _ = resolve_model_config(None, None, default_config_path=None)
     agent = HybridVoiceAgent(model_config=mc)
@@ -6194,8 +6194,8 @@ def test_turn_state_machine_event_order_preserved_under_recursive_subscriber(
     dispatch, so the parent transition's event always lands first.
     """
 
-    from voice_agent import events as events_bus
-    from voice_agent.orchestrator.turn_state import TurnState, TurnStateMachine
+    from convers import events as events_bus
+    from convers.orchestrator.turn_state import TurnState, TurnStateMachine
 
     captured = []
     monkeypatch.setattr(
@@ -6233,8 +6233,8 @@ def test_turn_state_machine_emits_event_on_transition(monkeypatch) -> None:
     operator-facing events.
     """
 
-    from voice_agent import events as events_bus
-    from voice_agent.orchestrator.turn_state import TurnState, TurnStateMachine
+    from convers import events as events_bus
+    from convers.orchestrator.turn_state import TurnState, TurnStateMachine
 
     captured = []
     monkeypatch.setattr(
@@ -6267,8 +6267,8 @@ async def test_reflection_self_critique_rewrites_unsupported_claims(
 
     import json
 
-    from voice_agent.contracts.types import Completion, Message
-    from voice_agent.orchestrator.reflections import ReflectionsMixin
+    from convers.contracts.types import Completion, Message
+    from convers.orchestrator.reflections import ReflectionsMixin
 
     captured_writes = []
 
@@ -6315,8 +6315,8 @@ async def test_reflection_self_critique_preserves_draft_when_critic_fails() -> N
     never a regression.
     """
 
-    from voice_agent.contracts.types import Completion, Message
-    from voice_agent.orchestrator.reflections import ReflectionsMixin
+    from convers.contracts.types import Completion, Message
+    from convers.orchestrator.reflections import ReflectionsMixin
 
     class _BrokenAgent(ReflectionsMixin):
         def __init__(self):
@@ -6348,7 +6348,7 @@ def test_reflection_self_critique_disabled_by_default() -> None:
     on a stack that hasn't tuned its critic prompt yet.
     """
 
-    from voice_agent.orchestrator.reflections import ReflectionsMixin
+    from convers.orchestrator.reflections import ReflectionsMixin
 
     class _MinimalAgent(ReflectionsMixin):
         def __init__(self):
@@ -6360,7 +6360,7 @@ def test_reflection_self_critique_disabled_by_default() -> None:
 def test_reflection_self_critique_reads_agent_setting() -> None:
     """``agent.reflection_self_critique: true`` flips the gate."""
 
-    from voice_agent.orchestrator.reflections import ReflectionsMixin
+    from convers.orchestrator.reflections import ReflectionsMixin
 
     class _EnabledAgent(ReflectionsMixin):
         def __init__(self):
@@ -6377,8 +6377,8 @@ async def test_reflection_self_critique_rejects_invented_top_level_keys() -> Non
 
     import json
 
-    from voice_agent.contracts.types import Completion
-    from voice_agent.orchestrator.reflections import ReflectionsMixin
+    from convers.contracts.types import Completion
+    from convers.orchestrator.reflections import ReflectionsMixin
 
     class _WrappingAgent(ReflectionsMixin):
         def __init__(self):
@@ -6411,8 +6411,8 @@ async def test_reflection_self_critique_rejects_length_truncation(caplog) -> Non
 
     import logging
 
-    from voice_agent.contracts.types import Completion
-    from voice_agent.orchestrator.reflections import ReflectionsMixin
+    from convers.contracts.types import Completion
+    from convers.orchestrator.reflections import ReflectionsMixin
 
     class _TruncatingAgent(ReflectionsMixin):
         def __init__(self):
@@ -6428,7 +6428,7 @@ async def test_reflection_self_critique_rejects_length_truncation(caplog) -> Non
             )
 
     agent = _TruncatingAgent()
-    caplog.set_level(logging.WARNING, logger="voice_agent.orchestrator.reflections")
+    caplog.set_level(logging.WARNING, logger="convers.orchestrator.reflections")
     result = await agent._critique_reflection_payload(
         name="profile",
         parsed={"facts": []},
@@ -6453,10 +6453,10 @@ async def test_reflection_self_critique_end_to_end_through_run_reflection(
 
     import json
 
-    from voice_agent import events as events_bus
-    from voice_agent.config import resolve_model_config
-    from voice_agent.contracts.types import Completion, Message
-    from voice_agent.orchestrator.reflections import ReflectionsMixin
+    from convers import events as events_bus
+    from convers.config import resolve_model_config
+    from convers.contracts.types import Completion, Message
+    from convers.orchestrator.reflections import ReflectionsMixin
 
     captured_events = []
     monkeypatch.setattr(
@@ -6553,10 +6553,10 @@ async def test_reflection_skips_persistence_when_confidence_critically_low(
 
     import json
 
-    from voice_agent import events as events_bus
-    from voice_agent.config import resolve_model_config
-    from voice_agent.contracts.types import Completion, Message
-    from voice_agent.orchestrator.reflections import ReflectionsMixin
+    from convers import events as events_bus
+    from convers.config import resolve_model_config
+    from convers.contracts.types import Completion, Message
+    from convers.orchestrator.reflections import ReflectionsMixin
 
     captured_events = []
     monkeypatch.setattr(
@@ -6632,10 +6632,10 @@ async def test_reflection_force_runs_critic_on_low_but_not_critically_low_confid
 
     import json
 
-    from voice_agent import events as events_bus
-    from voice_agent.config import resolve_model_config
-    from voice_agent.contracts.types import Completion, Message
-    from voice_agent.orchestrator.reflections import ReflectionsMixin
+    from convers import events as events_bus
+    from convers.config import resolve_model_config
+    from convers.contracts.types import Completion, Message
+    from convers.orchestrator.reflections import ReflectionsMixin
 
     captured_events = []
     monkeypatch.setattr(
@@ -6722,8 +6722,8 @@ async def test_openai_compat_last_confidence_populates_after_streaming() -> None
 
     from contextlib import asynccontextmanager
 
-    from voice_agent.contracts.types import Message
-    from voice_agent.services.llm.openai_compat import OpenAICompatLLMProvider
+    from convers.contracts.types import Message
+    from convers.services.llm.openai_compat import OpenAICompatLLMProvider
 
     sse_lines = [
         'data: {"choices":[{"delta":{"content":"Hi"},"logprobs":{"content":[{"token":"Hi","logprob":-0.2}]},"finish_reason":null}]}',
@@ -6769,8 +6769,8 @@ def test_openai_compat_last_confidence_resets_when_no_logprobs() -> None:
 
     import asyncio
 
-    from voice_agent.contracts.types import Message
-    from voice_agent.services.llm.openai_compat import OpenAICompatLLMProvider
+    from convers.contracts.types import Message
+    from convers.services.llm.openai_compat import OpenAICompatLLMProvider
 
     class _FakeRespNoLogprobs:
         status_code = 200
@@ -6816,8 +6816,8 @@ async def test_routing_provider_forwards_last_confidence_from_inner() -> None:
     see permanently-None confidence and the reflection gates are inert.
     """
 
-    from voice_agent.contracts.types import Completion, Message
-    from voice_agent.services.llm.routing import RoutingLLMProvider
+    from convers.contracts.types import Completion, Message
+    from convers.services.llm.routing import RoutingLLMProvider
 
     class _FakeInner:
         name = "fake_inner"
@@ -6858,8 +6858,8 @@ def test_openai_compat_last_confidence_populates_after_complete() -> None:
     import asyncio
     from contextlib import asynccontextmanager
 
-    from voice_agent.contracts.types import Message
-    from voice_agent.services.llm.openai_compat import OpenAICompatLLMProvider
+    from convers.contracts.types import Message
+    from convers.services.llm.openai_compat import OpenAICompatLLMProvider
 
     class _FakeResponse:
         status_code = 200
@@ -6920,10 +6920,10 @@ async def test_reflection_self_critique_no_event_when_critic_unchanged(
 
     import json
 
-    from voice_agent import events as events_bus
-    from voice_agent.config import resolve_model_config
-    from voice_agent.contracts.types import Completion, Message
-    from voice_agent.orchestrator.reflections import ReflectionsMixin
+    from convers import events as events_bus
+    from convers.config import resolve_model_config
+    from convers.contracts.types import Completion, Message
+    from convers.orchestrator.reflections import ReflectionsMixin
 
     captured_events = []
     monkeypatch.setattr(
@@ -6986,7 +6986,7 @@ async def test_reflection_self_critique_no_event_when_critic_unchanged(
 def test_summarize_reflection_diff_first_write() -> None:
     """First write (no prior file) reports ``created`` + per-list counts."""
 
-    from voice_agent.orchestrator.reflections import _summarize_reflection_diff
+    from convers.orchestrator.reflections import _summarize_reflection_diff
 
     diff = _summarize_reflection_diff(
         None, {"opinions": [{"topic": "humor"}, {"topic": "ethics"}]}
@@ -7000,7 +7000,7 @@ def test_summarize_reflection_diff_first_write() -> None:
 def test_summarize_reflection_diff_grows_existing_list() -> None:
     """Adding a 3rd opinion: counts before=2 / after=3, positive size delta."""
 
-    from voice_agent.orchestrator.reflections import _summarize_reflection_diff
+    from convers.orchestrator.reflections import _summarize_reflection_diff
 
     prev = {"opinions": [{"topic": "humor"}, {"topic": "ethics"}]}
     curr = {
@@ -7020,7 +7020,7 @@ def test_summarize_reflection_diff_grows_existing_list() -> None:
 def test_summarize_reflection_diff_consolidation_shrinks() -> None:
     """`persona_consolidation` merges duplicates → after < before, neg delta."""
 
-    from voice_agent.orchestrator.reflections import _summarize_reflection_diff
+    from convers.orchestrator.reflections import _summarize_reflection_diff
 
     prev = {"opinions": [{"text": "x"}, {"text": "x"}, {"text": "y"}]}
     curr = {"opinions": [{"text": "x merged"}, {"text": "y"}]}
@@ -7032,7 +7032,7 @@ def test_summarize_reflection_diff_consolidation_shrinks() -> None:
 def test_summarize_reflection_diff_handles_multiple_top_level_lists() -> None:
     """Profile-style file with several list keys: each gets a before/after."""
 
-    from voice_agent.orchestrator.reflections import _summarize_reflection_diff
+    from convers.orchestrator.reflections import _summarize_reflection_diff
 
     prev = {"facts": ["a"], "concerns": ["b", "c"], "name": "Sam"}
     curr = {"facts": ["a", "d"], "concerns": ["b"], "name": "Sam"}
@@ -7052,8 +7052,8 @@ def test_atomic_write_json_snapshots_previous_and_emits_diff(tmp_path, monkeypat
 
     import json
 
-    from voice_agent import events as events_bus
-    from voice_agent.orchestrator.reflections import ReflectionsMixin
+    from convers import events as events_bus
+    from convers.orchestrator.reflections import ReflectionsMixin
 
     captured = []
     monkeypatch.setattr(
@@ -7110,8 +7110,8 @@ def test_atomic_write_json_continues_when_prior_file_corrupt(tmp_path, monkeypat
 
     import json as _json
 
-    from voice_agent import events as events_bus
-    from voice_agent.orchestrator.reflections import ReflectionsMixin
+    from convers import events as events_bus
+    from convers.orchestrator.reflections import ReflectionsMixin
 
     captured = []
     monkeypatch.setattr(
@@ -7148,8 +7148,8 @@ def test_atomic_write_json_two_snapshots_in_same_second(tmp_path, monkeypatch) -
     enough to land in the same second on a warm machine.
     """
 
-    from voice_agent import events as events_bus
-    from voice_agent.orchestrator.reflections import ReflectionsMixin
+    from convers import events as events_bus
+    from convers.orchestrator.reflections import ReflectionsMixin
 
     monkeypatch.setattr(events_bus, "emit", lambda *a, **kw: None)
 
@@ -7179,7 +7179,7 @@ def test_live_models_json_carries_whisper_flags() -> None:
 
     from pathlib import Path
 
-    from voice_agent.config import resolve_model_config
+    from convers.config import resolve_model_config
 
     cfg_path = (
         Path(__file__).resolve().parent.parent / "config" / "models.json"
@@ -7215,8 +7215,8 @@ def test_streaming_path_sends_cache_prompt_but_complete_does_not() -> None:
     the full prefill — the C1 win evaporates on session resume.
     """
 
-    from voice_agent.contracts.types import Message
-    from voice_agent.services.llm.openai_compat import OpenAICompatLLMProvider
+    from convers.contracts.types import Message
+    from convers.services.llm.openai_compat import OpenAICompatLLMProvider
 
     provider = OpenAICompatLLMProvider()
     provider._extra_payload = {"temperature": 0.7}  # no cache_prompt here
@@ -7290,7 +7290,7 @@ def test_models_ro_json_resolves_with_piper_and_multilingual_stt() -> None:
 
     from pathlib import Path
 
-    from voice_agent.config import build_cli_overrides, parse_args, resolve_model_config
+    from convers.config import build_cli_overrides, parse_args, resolve_model_config
 
     cfg_path = (
         Path(__file__).resolve().parent.parent / "config" / "models.ro.json"
@@ -7339,7 +7339,7 @@ def test_faster_whisper_normalises_empty_language_to_none(monkeypatch) -> None:
     fw_stub.WhisperModel = _StubModel
     monkeypatch.setitem(sys.modules, "faster_whisper", fw_stub)
 
-    from voice_agent.services.stt.faster_whisper import FasterWhisperSTTProvider
+    from convers.services.stt.faster_whisper import FasterWhisperSTTProvider
 
     p = FasterWhisperSTTProvider()
     asyncio.run(p.setup({"model_name": "small", "language": ""}))

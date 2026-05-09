@@ -3,11 +3,12 @@ requires = ["maturin>=1.5,<2"]
 build-backend = "maturin"
 
 [project]
-name = "voice_agent"
-version = "0.2.0"
-description = "Plug-n-play conversational voice agent (modularized scaffold)."
+name = "convers"
+version = "0.3.0"
+description = "Local-first voice agent with real barge-in. Pluggable VAD/STT/LLM/TTS."
 requires-python = ">=3.11,<3.13"
-readme = "ARCHITECTURE.md"
+readme = "README.md"
+license = { text = "Apache-2.0" }
 authors = [{ name = "convers maintainers" }]
 
 # Runtime dependencies for the *core* package (contracts + registry + the
@@ -87,70 +88,70 @@ dev = [
     "pytest-asyncio>=0.23",
 ]
 all = [
-    "voice_agent[audio,vad,stt,tts,piper,torch,emotion,graph,vision,browser,dev]",
+    "convers[audio,vad,stt,tts,piper,torch,emotion,graph,vision,browser,dev]",
 ]
 
 # Plug-n-play discovery: third-party packages can register additional
 # providers under these entry-point groups (see registry.py).
 [project.entry-points."convers.vad"]
-silero = "voice_agent.services.vad.silero:SileroVADProvider"
+silero = "convers.services.vad.silero:SileroVADProvider"
 
 [project.entry-points."convers.stt"]
-faster_whisper = "voice_agent.services.stt.faster_whisper:FasterWhisperSTTProvider"
+faster_whisper = "convers.services.stt.faster_whisper:FasterWhisperSTTProvider"
 
 [project.entry-points."convers.tts"]
-coqui = "voice_agent.services.tts.coqui:CoquiTTSProvider"
-piper = "voice_agent.services.tts.piper:PiperTTSProvider"
-xtts = "voice_agent.services.tts.xtts:XttsTTSProvider"
+coqui = "convers.services.tts.coqui:CoquiTTSProvider"
+piper = "convers.services.tts.piper:PiperTTSProvider"
+xtts = "convers.services.tts.xtts:XttsTTSProvider"
 
 [project.entry-points."convers.llm"]
-ollama = "voice_agent.services.llm.ollama:OllamaLLMProvider"
-openai_compat = "voice_agent.services.llm.openai_compat:OpenAICompatLLMProvider"
-routing = "voice_agent.services.llm.routing:RoutingLLMProvider"
+ollama = "convers.services.llm.ollama:OllamaLLMProvider"
+openai_compat = "convers.services.llm.openai_compat:OpenAICompatLLMProvider"
+routing = "convers.services.llm.routing:RoutingLLMProvider"
 
 [project.entry-points."convers.transport"]
-local = "voice_agent.services.transport.local:LocalAudioTransport"
-browser = "voice_agent.services.transport.browser:BrowserAudioTransport"
+local = "convers.services.transport.local:LocalAudioTransport"
+browser = "convers.services.transport.browser:BrowserAudioTransport"
 
 [project.entry-points."convers.memory"]
-in_memory = "voice_agent.services.memory.in_memory:InMemoryStore"
-sqlite = "voice_agent.services.memory.sqlite:SQLiteMemoryStore"
-sqlite_rag = "voice_agent.services.memory.sqlite_rag:SQLiteRAGMemoryStore"
+in_memory = "convers.services.memory.in_memory:InMemoryStore"
+sqlite = "convers.services.memory.sqlite:SQLiteMemoryStore"
+sqlite_rag = "convers.services.memory.sqlite_rag:SQLiteRAGMemoryStore"
 
 [project.entry-points."convers.recorder"]
-null = "voice_agent.services.recorder.null:NullRecorder"
-local_files = "voice_agent.services.recorder.local_files:LocalFilesRecorder"
+null = "convers.services.recorder.null:NullRecorder"
+local_files = "convers.services.recorder.local_files:LocalFilesRecorder"
 
 [project.entry-points."convers.graph"]
-null = "voice_agent.services.graph.null:NullGraphStore"
-sqlite = "voice_agent.services.graph.sqlite:SQLiteGraphStore"
-kuzu = "voice_agent.services.graph.kuzu:KuzuGraphStore"
+null = "convers.services.graph.null:NullGraphStore"
+sqlite = "convers.services.graph.sqlite:SQLiteGraphStore"
+kuzu = "convers.services.graph.kuzu:KuzuGraphStore"
 
 [project.entry-points."convers.emotion"]
-null = "voice_agent.services.emotion.null:NullEmotionProvider"
-heuristic = "voice_agent.services.emotion.heuristic:HeuristicEmotionProvider"
-wav2vec2 = "voice_agent.services.emotion.wav2vec2:Wav2Vec2EmotionProvider"
+null = "convers.services.emotion.null:NullEmotionProvider"
+heuristic = "convers.services.emotion.heuristic:HeuristicEmotionProvider"
+wav2vec2 = "convers.services.emotion.wav2vec2:Wav2Vec2EmotionProvider"
 
 [project.entry-points."convers.vision"]
-null = "voice_agent.services.vision.null:NullVisionAnalyzer"
-mediapipe = "voice_agent.services.vision.mediapipe_specialist:MediaPipeSpecialist"
-vlm_scene = "voice_agent.services.vision.vlm_scene:VLMSceneAnalyzer"
+null = "convers.services.vision.null:NullVisionAnalyzer"
+mediapipe = "convers.services.vision.mediapipe_specialist:MediaPipeSpecialist"
+vlm_scene = "convers.services.vision.vlm_scene:VLMSceneAnalyzer"
 
 [project.entry-points."convers.event_sink"]
-null = "voice_agent.services.events.null:NullEventSink"
-jsonl = "voice_agent.services.events.jsonl:JsonlEventSink"
+null = "convers.services.events.null:NullEventSink"
+jsonl = "convers.services.events.jsonl:JsonlEventSink"
 
 [project.scripts]
-voice_agent = "voice_agent.cli:main"
+convers = "convers.cli:main"
 
 [tool.maturin]
 features = ["pyo3/extension-module"]
 manifest-path = "Cargo.toml"
 module-name = "audio_processor"
 # Bundle the browser-transport static files (HTML+JS) into the wheel so
-# `pip install voice_agent[browser]` works without checking out the repo.
+# `pip install convers[browser]` works without checking out the repo.
 include = [
-    { path = "voice_agent/services/transport/static/*", format = "wheel" },
+    { path = "convers/services/transport/static/*", format = "wheel" },
 ]
 
 [tool.pytest.ini_options]

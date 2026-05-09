@@ -1,5 +1,5 @@
 {
-    "_comment": "Romanian-language profile. Run with: python mainv2.py --config config/models.ro.json --language ro. The Piper voice file must be downloaded once: mkdir -p voice_agent_data/piper && cd voice_agent_data/piper && wget https://huggingface.co/rhasspy/piper-voices/resolve/main/ro/ro_RO/mihai/medium/ro_RO-mihai-medium.onnx && wget https://huggingface.co/rhasspy/piper-voices/resolve/main/ro/ro_RO/mihai/medium/ro_RO-mihai-medium.onnx.json — XTTS-v2 has no Romanian, see AGENT_INTERNALS.md.",
+    "_comment": "Romanian-language profile. Run with: python cli.py --config config/models.ro.json --language ro. The Piper voice file must be downloaded once: mkdir -p voice_agent_data/piper && cd voice_agent_data/piper && wget https://huggingface.co/rhasspy/piper-voices/resolve/main/ro/ro_RO/mihai/medium/ro_RO-mihai-medium.onnx && wget https://huggingface.co/rhasspy/piper-voices/resolve/main/ro/ro_RO/mihai/medium/ro_RO-mihai-medium.onnx.json. XTTS-v2 has no Romanian; see SETUP.md.",
     "vad": {
         "provider": "silero",
         "onnx": false

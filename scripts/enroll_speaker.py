@@ -62,8 +62,8 @@ _HERE = Path(__file__).resolve().parent
 _REPO = _HERE.parent
 sys.path.insert(0, str(_REPO))
 
-from voice_agent.config import resolve_model_config  # noqa: E402
-from voice_agent.registry import resolve_provider  # noqa: E402
+from convers.config import resolve_model_config  # noqa: E402
+from convers.registry import resolve_provider  # noqa: E402
 
 logging.basicConfig(
     level=logging.INFO,
