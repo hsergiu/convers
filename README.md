@@ -65,23 +65,6 @@ flowchart LR
     X --> T
 ```
 
-## What it is, vs. what it isn't
-
-|                              | convers      | Pipecat        | LiveKit Agents | OVOS                |
-|------------------------------|--------------|----------------|----------------|---------------------|
-| Local-first defaults         | yes          | bring-your-own | cloud-bias     | yes                 |
-| Real barge-in (interrupt)    | yes          | yes            | yes            | n/a (intent-driven) |
-| Plugin discovery (entry pts) | yes          | import-time    | import-time    | yes                 |
-| LLM-conversation-driven      | yes          | yes            | yes            | intent-matching     |
-
-The serious peers in this niche are Pipecat (heavier substrate,
-cloud-or-self-host transports, no built-in memory), LiveKit Agents
-(excellent if you want a cloud SFU, overkill for a LAN-only assistant),
-and the HuggingFace `speech-to-speech` reference repo (no memory, no
-transport abstractions). End-to-end speech models like Moshi and
-Ultravox are a different paradigm and out of scope for the current
-pipeline.
-
 ## Hardware reality check
 
 Tested on RTX 4070 SUPER 12 GB. The MoE chat model
