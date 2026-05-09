@@ -171,6 +171,15 @@ Ctrl-C stops it.
 Open the `https://0.0.0.0:8443/` URL it prints. Accept the self-signed
 cert. Tap the circle. Talk.
 
+### Marking moments during a session
+
+The browser UI has a "mark moment" button next to the main circle.
+Tap it to drop a `user.mark` event into the session's JSONL log
+(`voice_agent_data/events/`). Useful when you hit something worth
+reviewing later: a hallucination, a barge-in glitch, a great answer,
+a latency spike. The event records the audio-context timestamp, so
+you can find the matching point in the log when you grep through it.
+
 ### Optional: web search via SearXNG
 
 Only SearXNG integration is tested. To enable it, run a SearXNG
