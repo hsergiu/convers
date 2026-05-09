@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>voice_agent — phone mic</title>
+  <title>convers, phone mic</title>
   <style>
     :root { color-scheme: dark light; }
     html, body {
@@ -39,7 +39,7 @@
 </head>
 <body>
   <main>
-    <h1>voice_agent — phone mic</h1>
+    <h1>convers, phone mic</h1>
     <button id="start" type="button">tap to start</button>
     <div class="meter"><div id="level"></div></div>
     <div class="status" id="status">disconnected</div>
@@ -55,7 +55,7 @@
 
   <script>
   /*
-   * Browser-side mic+speaker bridge for the convers voice_agent.
+   * Browser-side mic+speaker bridge for convers.
    *
    * Flow:
    *   getUserMedia(audio) → AudioWorklet (downsample to AGENT_RATE) →
@@ -84,7 +84,7 @@
   let agentRate = 16000;
   let telemetryOn = false;  // server tells us via the config message whether to send chatty events
   let playbackCursor = 0;   // AudioContext time at which the next chunk should start
-  let pendingSources = [];  // Active AudioBufferSourceNodes — needed for barge-in stop()
+  let pendingSources = [];  // Active AudioBufferSourceNodes, needed for barge-in stop()
   let micLevelEMA = 0;
   let running = false;
 
@@ -94,7 +94,7 @@
   // is shared across WS connections, so a fresh socket re-binds to the
   // same buffer with no state loss server-side. Mic frames captured during
   // the gap ARE lost (sendAudioFrame drops them when ``readyState !== 1``)
-  // — recoverable only with client-side replay buffering, not worth the
+  //, recoverable only with client-side replay buffering, not worth the
   // complexity for sub-second hiccups.
   let reconnectAttempt = 0;
   let reconnectTimer = null;
@@ -108,7 +108,7 @@
   // ---- Event-bus helper: send timestamped browser events to the server
   // over the same WebSocket. Server forwards them into the unified
   // event log. Intentionally tiny and best-effort. Suppressed when the
-  // server hasn't asked for telemetry — saves WS bandwidth and
+  // server hasn't asked for telemetry, saves WS bandwidth and
   // prevents chatty events from competing with audio frames for
   // frame ordering on the same socket.
   function emitEvent(name, data) {
@@ -123,11 +123,11 @@
     } catch {}
   }
 
-  // Diagnostics — visible at the bottom of the page so we can see what
+  // Diagnostics, visible at the bottom of the page so we can see what
   // the browser is actually doing without DevTools. Reset each utterance
   // (when playbackCursor resets back to 0).
   let dbg = { received: 0, scheduled: 0, played: 0, firstSchedTime: 0, firstStartAt: 0, firstPlayedAt: 0 };
-  let analyser = null;     // hooked to audioCtx.destination — tells us if real audio is coming out
+  let analyser = null;     // hooked to audioCtx.destination, tells us if real audio is coming out
   let analyserBuf = null;
   function refreshDebug() {
     let outRms = 0;
@@ -212,7 +212,7 @@
     }
 
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    // iOS Safari: resume on user gesture (we are inside one — start() is
+    // iOS Safari: resume on user gesture (we are inside one, start() is
     // called from a click handler).
     if (audioCtx.state === 'suspended') await audioCtx.resume();
     wireAudioContextStateHandlers();
@@ -222,7 +222,7 @@
 
   // Open and wire a WebSocket. Used for the initial connection AND for
   // reconnection after a drop. On reconnect, the mic / audioCtx /
-  // workletNode are still wired — sendAudioFrame just routes to the new
+  // workletNode are still wired, sendAudioFrame just routes to the new
   // socket as soon as the global ``ws`` reference is reassigned.
   function openWebSocket(isReconnect) {
     const wsURL = `wss://${location.host}/ws`;
@@ -242,7 +242,7 @@
         if (msg.type === 'config') {
           agentRate = msg.sample_rate || 16000;
           telemetryOn = !!msg.telemetry;
-          // On reconnect the worklet is already running — only attach on
+          // On reconnect the worklet is already running, only attach on
           // the initial connection. The new ``ws`` reference is picked up
           // automatically by ``sendAudioFrame``.
           if (!isReconnect) {
@@ -251,7 +251,7 @@
               setStatus('mic setup failed', 'error');
             });
           } else {
-            setStatus('connected — speak', 'connected');
+            setStatus('connected, speak', 'connected');
             els.start.textContent = 'connected';
           }
         } else if (msg.type === 'stop') {
@@ -281,7 +281,7 @@
         scheduleReconnect();
         return;
       }
-      setStatus('disconnected — tap to reconnect', null);
+      setStatus('disconnected, tap to reconnect', null);
       els.start.textContent = 'tap to start';
       running = false;
       reconnectAttempt = 0;
@@ -308,7 +308,7 @@
   }
 
   // Mobile audio: AudioContext suspends on tab background / screen lock.
-  // Without explicit recovery, conversations die silently — the user
+  // Without explicit recovery, conversations die silently, the user
   // returns, taps something, and nothing works. Detect suspension and
   // surface a "tap to resume" affordance; the click handler below
   // resumes the context (resume() requires a user gesture on iOS).
@@ -318,11 +318,11 @@
       if (!audioCtx) return;
       if (audioCtx.state === 'suspended' && running) {
         suspended = true;
-        setStatus('paused — tap to resume', null);
+        setStatus('paused, tap to resume', null);
         els.start.textContent = 'tap to resume';
       } else if (audioCtx.state === 'running' && suspended) {
         suspended = false;
-        setStatus('connected — speak', 'connected');
+        setStatus('connected, speak', 'connected');
         els.start.textContent = 'connected';
       }
     });
@@ -351,14 +351,14 @@
     // is non-zero, audio is rendering; if user can't hear it anyway,
     // it's an output-device issue (BT, audio focus). If `out` is zero
     // even though chunks are scheduled, audioCtx itself isn't actually
-    // producing samples — different bug entirely.
+    // producing samples, different bug entirely.
     analyser = audioCtx.createAnalyser();
     analyser.fftSize = 1024;
     analyserBuf = new Float32Array(analyser.fftSize);
     // Connect destination → analyser so it sees the mixed output.
     // (Web Audio doesn't support tapping `destination`'s input directly,
     //  so we'll connect each playback source to both destination and
-    //  analyser — see playIncomingChunk.)
+    //  analyser, see playIncomingChunk.)
 
     micNode = audioCtx.createMediaStreamSource(micStream);
     workletNode = new AudioWorkletNode(audioCtx, 'capture-processor', {
@@ -380,7 +380,7 @@
     };
     micNode.connect(workletNode);
 
-    setStatus('connected — speak', 'connected');
+    setStatus('connected, speak', 'connected');
     els.start.textContent = 'connected';
   }
 
@@ -426,7 +426,7 @@
     dbg.received += 1;
     // Sample chunk-arrival events: first, every 50th, last is logged
     // implicitly via per-second summary. Per-chunk events would be
-    // ~200 messages per long utterance — useful for first-chunk
+    // ~200 messages per long utterance, useful for first-chunk
     // debugging, noise otherwise.
     if (dbg.received === 1 || dbg.received % 50 === 0) {
       emitEvent('audio.chunk_received', {
@@ -439,7 +439,7 @@
     // future, queue this one to start exactly when the previous ends.
     //
     // First chunk of a fresh utterance gets a 500 ms head-start instead
-    // of 5 ms — phone audio threads (especially over Bluetooth) need
+    // of 5 ms, phone audio threads (especially over Bluetooth) need
     // real time to ramp up. With 5 ms (or even 200 ms), the audio
     // thread catches up after early chunks' `startAt` has expired and
     // they produce no sound. The user hears the response starting from
@@ -455,7 +455,7 @@
       dbg.firstStartAt = startAt;
       dbg.firstSchedTime = now;
       // Whether the first scheduled chunk lands in the past relative
-      // to currentTime is the canonical "starts-from-middle" tell —
+      // to currentTime is the canonical "starts-from-middle" tell;
       // surface it explicitly.
       emitEvent('audio.first_scheduled', {
         startAt: startAt, ctxNow: now, headRoomMs: (startAt - now) * 1000,
@@ -475,7 +475,7 @@
       dbg.played += 1;
       // Gate emits on `dbg.scheduled > 0`. After utterance_done resets
       // the dbg counters, sibling sources that finished microseconds
-      // later still fire onended — without this gate they re-trigger
+      // later still fire onended, without this gate they re-trigger
       // first_played/utterance_done with stale values (received=0,
       // scheduled=0, played=1, delayMs=ctxNow*1000). Cosmetic but
       // pollutes the event log with ~50 spurious events per utterance.
@@ -491,7 +491,7 @@
       if (idx >= 0) pendingSources.splice(idx, 1);
       // Only revert to "connected" if nothing else is queued.
       if (audioCtx.currentTime >= playbackCursor - 0.02 && dbg.scheduled > 0) {
-        setStatus('connected — speak', 'connected');
+        setStatus('connected, speak', 'connected');
         emitEvent('audio.utterance_done', {
           received: dbg.received, scheduled: dbg.scheduled, played: dbg.played,
           ctxNow: audioCtx.currentTime,
@@ -540,7 +540,7 @@
     }
     pendingSources = [];
     playbackCursor = 0;
-    setStatus('connected — speak', 'connected');
+    setStatus('connected, speak', 'connected');
   }
 
   function cleanup() {
@@ -560,7 +560,7 @@
   els.start.addEventListener('click', () => {
     // Resume path: audioCtx was suspended (mobile screen lock, tab
     // background). The click is the user gesture iOS requires for
-    // resume() — call it inside the synchronous handler so the
+    // resume(), call it inside the synchronous handler so the
     // gesture context isn't lost across awaits. Reset the UI
     // explicitly here rather than relying on the statechange listener,
     // which can miss the transition in edge cases (e.g. suspension
@@ -569,11 +569,11 @@
     if (running && suspended && audioCtx && audioCtx.state === 'suspended') {
       audioCtx.resume().then(() => {
         suspended = false;
-        setStatus('connected — speak', 'connected');
+        setStatus('connected, speak', 'connected');
         els.start.textContent = 'connected';
       }).catch((err) => {
         console.error('audioCtx resume failed:', err);
-        setStatus('resume failed — try refreshing', 'error');
+        setStatus('resume failed, try refreshing', 'error');
       });
       return;
     }
