@@ -1,6 +1,6 @@
 # convers
 
-You can interrupt it mid-sentence and it stops talking. About 1.4 s
+You can interrupt it mid-sentence and it stops talking. About 1.9 s
 to first audio on an RTX 4070 SUPER, llama-server + XTTS streaming.[^bench]
 Local-first. No remote API keys; the only HTTP endpoints it talks to
 are on `127.0.0.1`.
