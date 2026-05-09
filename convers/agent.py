@@ -1,17 +1,16 @@
-"""Hybrid voice agent — composed from per-concern mixins.
+"""Hybrid voice agent, composed from per-concern mixins.
 
 This module is a thin facade. All behaviour lives in
-``voice_agent/orchestrator/`` (lifecycle, listen loop, streaming, TTS
+``convers/orchestrator/`` (lifecycle, listen loop, streaming, TTS
 state, prompt building, persona assembly, reflections); this file
 just declares ``HybridVoiceAgent`` as the MRO-composed class and
 holds its ``__init__`` (the only state-bearing method).
 
-History: the agent was a 3 000-line monolith for a long time. The
-split was done as a behaviour-preserving refactor — every method
+History: the agent was a 3000-line monolith for a long time. The
+split was done as a behaviour-preserving refactor; every method
 moved verbatim into the mixin where its concern lives. Hot-path
-latency is unchanged. The companion ``AGENT_INTERNALS.md``
-invariants (§3 / §4 / §5) all still hold; each file's docstring
-points at the relevant section.
+latency is unchanged. The runtime invariants section of the README
+calls out the load-bearing ones.
 
 Latency note: this refactor itself is **zero impact**. The new
 ``agent.eou_provider="silero"`` config knob (default ``"energy"``)
