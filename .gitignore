@@ -1,6 +1,9 @@
 POSSIBLE_IMPROVEMENTS.md
 voice_ai_stable
+.venv
+stt_dumps
 target
 __pycache__
 TUTORIAL.md
 AGENTS.md
+voice_agent_data/

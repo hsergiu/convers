@@ -1,0 +1,86 @@
+{
+    "_comment": "Romanian-language profile. Run with: python mainv2.py --config config/models.ro.json --language ro. The Piper voice file must be downloaded once: mkdir -p voice_agent_data/piper && cd voice_agent_data/piper && wget https://huggingface.co/rhasspy/piper-voices/resolve/main/ro/ro_RO/mihai/medium/ro_RO-mihai-medium.onnx && wget https://huggingface.co/rhasspy/piper-voices/resolve/main/ro/ro_RO/mihai/medium/ro_RO-mihai-medium.onnx.json — XTTS-v2 has no Romanian, see AGENT_INTERNALS.md.",
+    "vad": {
+        "provider": "silero",
+        "onnx": false
+    },
+    "stt": {
+        "provider": "auto",
+        "_comment": "distil-medium.en is English-only; medium is multilingual (~1.5 GB). For higher accuracy on Romanian use 'large-v3' (~3 GB).",
+        "model_name": "medium",
+        "device": "cuda",
+        "compute_type": "float16",
+        "language": "ro",
+        "transcribe_options": {
+            "_comment": "beam_size left at faster-whisper default (5): Romanian diacritics (ă/â/î/ș/ț) need beam search to disambiguate; English uses greedy via models.json. Piper TTS dominates the ro latency budget anyway, so the ~30-80ms beam-search cost is not load-bearing.",
+            "no_speech_threshold": 0.4,
+            "condition_on_previous_text": false,
+            "without_timestamps": true
+        }
+    },
+    "llm": {
+        "provider": "llamacpp_openai",
+        "base_url": "http://127.0.0.1:8080/v1",
+        "model": "qwen3-30b-a3b-instruct-2507",
+        "timeout": 120.0,
+        "extra_payload": {
+            "temperature": 0.7,
+            "top_p": 0.8,
+            "top_k": 20,
+            "max_tokens": 150
+        }
+    },
+    "tts": {
+        "_comment": "XTTS-v2 does not support Romanian. Piper has the official 'mihai' voice (MIT, streaming-native, real-time on CPU). Female Romanian voice ('Lili') exists at eduardem/piper-tts-romanian but is CC-BY-NC.",
+        "provider": "piper",
+        "voice_path": "./voice_agent_data/piper/ro_RO-mihai-medium.onnx",
+        "language": "ro"
+    },
+    "agent": {
+        "interrupt_min_duration": 0.7,
+        "post_speech_grace": 0.5,
+        "system_prompt": "",
+        "persona_core_path": "./config/persona_core.md"
+    },
+    "memory": {
+        "provider": "sqlite_rag",
+        "path": "./voice_agent_data/memory.db",
+        "max_chars": 4000,
+        "recall_k": 3,
+        "recall_min_similarity": 0.5,
+        "embedder": {
+            "model": "nomic-embed-text",
+            "url": "http://localhost:11434"
+        }
+    },
+    "profile": {
+        "enabled": true,
+        "path": "./voice_agent_data/profile.json"
+    },
+    "agent_beliefs": {
+        "enabled": true,
+        "path": "./voice_agent_data/agent_beliefs.json",
+        "max_entries": 40
+    },
+    "relationship_memo": {
+        "enabled": true,
+        "path": "./voice_agent_data/relationship_memo.json",
+        "max_entries": 30
+    },
+    "persona_consolidation": {
+        "enabled": true,
+        "cadence_sessions": 10,
+        "size_budget_kb": 8,
+        "state_path": "./voice_agent_data/persona_consolidation_state.json"
+    },
+    "transport": {
+        "provider": "browser",
+        "host": "0.0.0.0",
+        "port": 8443
+    },
+    "event_sink": {
+        "enabled": true,
+        "provider": "jsonl",
+        "path": "./voice_agent_data/events"
+    }
+}

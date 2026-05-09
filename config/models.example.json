@@ -37,5 +37,17 @@
     "interrupt_min_duration": 0.8,
     "post_speech_grace": 0.5,
     "energy_threshold": 0.015
+  },
+  "journal": {
+    "_comment": "Opt-in per §15.6 / §16.4 privacy floor; flip enabled to true (or set VOICE_AGENT_JOURNAL_ENABLED=1) to write a per-session reflection to disk.",
+    "enabled": false,
+    "path": "./voice_agent_data/journal",
+    "transcript_budget_tokens": 8000
+  },
+  "profile": {
+    "_comment": "Opt-in per §15.6 / §16.4 privacy floor; persists durable user facts across sessions and prepends them to every system prompt when enabled.",
+    "enabled": false,
+    "path": "./voice_agent_data/profile.json",
+    "transcript_budget_tokens": 8000
   }
 }

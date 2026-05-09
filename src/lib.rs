@@ -7,7 +7,6 @@ use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use tokio::runtime::Runtime;
 
 /// High-performance audio buffer manager
 #[pyclass(unsendable)]
@@ -597,72 +596,14 @@ fn write_output_buffer_u16(
     }
 }
 
-/// Fast HTTP client for Ollama communication
-#[pyclass(unsendable)]
-struct FastHttpClient {
-    client: reqwest::Client,
-    runtime: Runtime,
-}
-
-#[pymethods]
-impl FastHttpClient {
-    #[new]
-    fn new() -> Self {
-        let client = reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(10))
-            .build()
-            .expect("Failed to create HTTP client");
-
-        let runtime = tokio::runtime::Builder::new_multi_thread()
-            .enable_all()
-            .build()
-            .expect("Failed to build Tokio runtime");
-
-        Self { client, runtime }
-    }
-
-    /// Fast Ollama query with connection pooling
-    fn query_ollama(&self, model: String, prompt: String, py: Python) -> PyResult<String> {
-        let response = py.allow_threads(|| {
-            self.runtime.block_on(async {
-                let payload = serde_json::json!({
-                    "model": model,
-                    "prompt": prompt,
-                    "stream": false,
-                    "options": {
-                        "temperature": 0.7,
-                        "top_p": 0.9,
-                        "max_tokens": 150
-                    }
-                });
-
-                self.client
-                    .post("http://localhost:11434/api/generate")
-                    .json(&payload)
-                    .send()
-                    .await?
-                    .json::<serde_json::Value>()
-                    .await
-            })
-        });
-
-        match response {
-            Ok(json) => {
-                let reply = json["response"].as_str().unwrap_or("").to_string();
-                Ok(reply)
-            }
-            Err(e) => Err(pyo3::exceptions::PyRuntimeError::new_err(format!(
-                "Request failed: {}",
-                e
-            ))),
-        }
-    }
-}
+// `FastHttpClient` was retired during Phase 1 of MODULARIZATION_PLAN.md (§6).
+// LLM I/O is now handled by `httpx.AsyncClient` inside the Ollama service —
+// keeping it in Python avoids the maturin rebuild loop on every protocol
+// change without measurable latency cost.
 
 /// Python module
 #[pymodule]
 fn audio_processor(_py: Python, m: &PyModule) -> PyResult<()> {
     m.add_class::<AudioBuffer>()?;
-    m.add_class::<FastHttpClient>()?;
     Ok(())
 }

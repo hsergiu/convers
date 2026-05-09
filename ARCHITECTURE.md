@@ -1,5 +1,28 @@
 # Hybrid Voice Agent Architecture
 
+> ⚠️ **STALE — DEPRECATED AS THE CANONICAL ARCHITECTURE DOC** (2026-05-08)
+>
+> This file documents an earlier era of the codebase: the retired
+> `ModelManager` god-object, Ollama-as-chat-LLM (the chat path moved
+> to `llama-server` under `--n-cpu-moe 48`), a rolling-only
+> `ConversationMemory` (now backed by `sqlite_rag` with time-decay,
+> plus a four-layer persona), and an orchestrator that didn't yet
+> have the per-turn FSM, speaker verification, snapshot/diff events,
+> confidence-gated reflections, or the streaming-aware prefix cache.
+>
+> **Use instead, in order**:
+> 1. `RUN.md` — how to run and what to flip in config.
+> 2. `INSTALL.md` — what to install (incl. llama-server build, Piper voices, speechbrain extras).
+> 3. `AGENT_INTERNALS.md` — invariants, recipes, and §12 scar list (kept current).
+> 4. `MEMORY_GUIDE.md` — episodic memory + four-layer persona + decay.
+> 5. `MODULARIZATION_PLAN.md` — the design-doc ladder this codebase actually built against (Phases 1-5).
+> 6. `AGENTS.md` — current module layout for AI contributors.
+>
+> Sections below remain only as historical context for the early
+> architecture. Anything that mentions `ModelManager`, "Ollama prompts"
+> for chat, or `query_with_rust` is from before the modularization
+> refactor and does not reflect the live system.
+
 ## Big Picture
 - The project combines a Rust extension module (`audio_processor`) with a Python runtime (`mainv2.py`) to build a low-latency, voice-driven assistant.
 - Rust owns the real-time audio capture/playback and an async HTTP client; Python orchestrates ML workloads such as speech-to-text (Whisper), voice activity detection (Silero VAD), large language model prompts (Ollama), and text-to-speech (Coqui TTS).
@@ -29,10 +52,12 @@
 - `query_over_http` now accepts optional chat `messages` alongside the flattened prompt, keeping Ollama-compatible payloads backward compatible while allowing conversation-aware HTTP backends to receive full history.
 
 ### Configuration (`voice_agent/config.py`)
-- Defines dataclasses (`ModelConfig`, `VADConfig`, `STTConfig`, `LLMConfig`, `TTSConfig`) so configuration travels as structured data instead of raw dictionaries.
+- Defines dataclasses (`ModelConfig`, `VADConfig`, `STTConfig`, `LLMConfig`, `TTSConfig`, `JournalConfig`, `ProfileConfig`) so configuration travels as structured data instead of raw dictionaries.
 - Merges sources in a predictable order—built-in defaults → explicit `--config` file → `$VOICE_AGENT_MODEL_CONFIG` path → workspace `config/models.json` → CLI overrides—with later layers always winning.
 - Exposes CLI helpers (`build_argument_parser`, `build_cli_overrides`, `resolve_model_config`) that `mainv2.py` and tests can reuse.
 - Ships `config/models.example.json` alongside a `.gitignore` so developers can customize deployments without polluting version control; CLI switches like `--stt-provider` and `--tts-gpu` are still available for ad-hoc experiments.
+- **Post-session reflection** (`journal`, `profile` blocks): off-by-default per the §15.6 / §16.4 privacy floor — same posture as recorder / vision / emotion. When opted in (`enabled = true` or `VOICE_AGENT_JOURNAL_ENABLED=1` / `VOICE_AGENT_PROFILE_ENABLED=1`), the agent runs two reflection passes after each session — a dated journal entry and a long-term user profile update — using the configured LLM provider. The profile JSON, when present, is read at agent boot and prepended to the system prompt. Path overrides: `VOICE_AGENT_JOURNAL_DIR`, `VOICE_AGENT_PROFILE_PATH`.
+- **Unified data layout**: all persistent agent data lives under `./voice_agent_data/` by default — `memory.db`, `graph.db`, `recordings/`, `journal/`, `profile.json`. Per-feature `path` / `root` knobs still override individual locations. The runtime indicator files (`~/.voice_agent_camera_active`, `~/.voice_agent_recording_active`) deliberately stay in `$HOME` so other processes can watch them.
 
 ### Rust Extension (`src/lib.rs` → `audio_processor`)
 - Exposes two `#[pyclass]` types via PyO3:
@@ -61,7 +86,7 @@
 6. **Transcription** – Aggregated audio is passed to Whisper for speech-to-text.
 7. **Language Response** – Recognized text flows through `ModelManager.query_with_rust` (prioritizing configured Ollama models) or `ModelManager.query_over_http` as a fallback. Responses are logged and spoken.
 8. **Speech Synthesis** – Coqui TTS generates a WAV file. On the Rust path, Python reads it into a NumPy array and hands it to `AudioBuffer.play_audio`, which streams it out through the OS output driver without blocking the main loop. Python polls `is_playback_active` to know when the queue has finished or to cut it off if the user begins speaking. The fallback path uses `pygame` to play the file through PortAudio.
-9. **Shutdown** – Keyboard interrupt or exit keywords stop the loop, close audio streams, and shut down thread pools.
+9. **Shutdown** – Keyboard interrupt or exit keywords stop the loop. Before tearing down providers, the agent walks `self._session_end_handlers` (journal write, profile update) so the LLM is still alive for one final reflection pass off the user-facing path. Each handler runs under a cooperative `asyncio.wait_for` timeout and is exception-isolated; a second Ctrl-C breaks out of the handler loop but still lets `_teardown_providers` run.
 
 ## How We Talk to OS Drivers
 - **Rust + CPAL**

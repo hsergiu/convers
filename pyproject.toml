@@ -1,0 +1,183 @@
+[build-system]
+requires = ["maturin>=1.5,<2"]
+build-backend = "maturin"
+
+[project]
+name = "voice_agent"
+version = "0.2.0"
+description = "Plug-n-play conversational voice agent (modularized scaffold)."
+requires-python = ">=3.11,<3.13"
+readme = "ARCHITECTURE.md"
+authors = [{ name = "convers maintainers" }]
+
+# Runtime dependencies for the *core* package (contracts + registry + the
+# builtin VAD/STT/TTS/LLM/transport providers). Heavy ML deps stay opt-in
+# under the `extras` section below so unit / smoke tests can run without
+# pulling 5 GB of CUDA wheels.
+dependencies = [
+    "numpy>=1.24",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+audio = [
+    "sounddevice>=0.4",
+    "soundfile>=0.12",
+    "pygame>=2.5",
+]
+vad = [
+    "silero-vad>=5.0",
+]
+stt = [
+    "faster-whisper>=1.0",
+]
+tts = [
+    # Use the maintained community fork (`idiap/coqui-ai-TTS`); the original
+    # `TTS` PyPI package has been unmaintained since Coqui shut down in
+    # January 2024 (MODULARIZATION_PLAN.md §3.3).
+    #
+    # `[languages]` pulls in the Gruut phonemizer (and friends), which the
+    # default English VITS model and most non-English voices require at
+    # synthesis time. Without it, `tts.setup` raises "You need to install
+    # the Gruut phonemizer".
+    "coqui-tts[languages]>=0.24",
+]
+piper = [
+    # The recommended streaming TTS default (§3.3, §16.9 Phase 3). Tiny
+    # (~80 MB / voice), MIT, runs on CPU, multilingual including Romanian.
+    "piper-tts>=1.2",
+]
+emotion = [
+    # wav2vec2-emotion via HuggingFace transformers (§3.7 / §16.9 Phase 5).
+    "transformers>=4.40",
+]
+speaker = [
+    # ECAPA-TDNN speaker verification (`speaker.provider = ecapa`).
+    # Drops non-target voices (TV, spouse, podcast) before STT.
+    # ~30 MB model, Apache-2.0, runs on CPU. Pulls torchaudio
+    # transitively via speechbrain.
+    "speechbrain>=1.0",
+    "soundfile>=0.12",
+]
+graph = [
+    # Optional Kùzu (`graph.provider = kuzu`); SQLite default needs no extras.
+    "kuzu>=0.4",
+]
+vision = [
+    # MediaPipe specialist + Pillow for VLM image encoding (§3.8 / §16.2).
+    "mediapipe>=0.10",
+    "pillow>=10.0",
+    "opencv-python>=4.8",
+]
+torch = [
+    "torch>=2.1",
+    "torchvision>=0.16",
+    "torchaudio>=2.1",
+]
+browser = [
+    # Phone-as-mic transport: serves an HTTPS page + WebSocket on the LAN
+    # so a browser (typically a phone) can be the agent's mic + speaker.
+    # `cryptography` generates the self-signed cert getUserMedia requires.
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.27",
+    "cryptography>=42",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+]
+all = [
+    "voice_agent[audio,vad,stt,tts,piper,torch,emotion,graph,vision,browser,dev]",
+]
+
+# Plug-n-play discovery: third-party packages can register additional
+# providers under these entry-point groups (see registry.py).
+[project.entry-points."convers.vad"]
+silero = "voice_agent.services.vad.silero:SileroVADProvider"
+
+[project.entry-points."convers.stt"]
+faster_whisper = "voice_agent.services.stt.faster_whisper:FasterWhisperSTTProvider"
+
+[project.entry-points."convers.tts"]
+coqui = "voice_agent.services.tts.coqui:CoquiTTSProvider"
+piper = "voice_agent.services.tts.piper:PiperTTSProvider"
+xtts = "voice_agent.services.tts.xtts:XttsTTSProvider"
+
+[project.entry-points."convers.llm"]
+ollama = "voice_agent.services.llm.ollama:OllamaLLMProvider"
+openai_compat = "voice_agent.services.llm.openai_compat:OpenAICompatLLMProvider"
+routing = "voice_agent.services.llm.routing:RoutingLLMProvider"
+
+[project.entry-points."convers.transport"]
+local = "voice_agent.services.transport.local:LocalAudioTransport"
+browser = "voice_agent.services.transport.browser:BrowserAudioTransport"
+
+[project.entry-points."convers.memory"]
+in_memory = "voice_agent.services.memory.in_memory:InMemoryStore"
+sqlite = "voice_agent.services.memory.sqlite:SQLiteMemoryStore"
+sqlite_rag = "voice_agent.services.memory.sqlite_rag:SQLiteRAGMemoryStore"
+
+[project.entry-points."convers.recorder"]
+null = "voice_agent.services.recorder.null:NullRecorder"
+local_files = "voice_agent.services.recorder.local_files:LocalFilesRecorder"
+
+[project.entry-points."convers.graph"]
+null = "voice_agent.services.graph.null:NullGraphStore"
+sqlite = "voice_agent.services.graph.sqlite:SQLiteGraphStore"
+kuzu = "voice_agent.services.graph.kuzu:KuzuGraphStore"
+
+[project.entry-points."convers.emotion"]
+null = "voice_agent.services.emotion.null:NullEmotionProvider"
+heuristic = "voice_agent.services.emotion.heuristic:HeuristicEmotionProvider"
+wav2vec2 = "voice_agent.services.emotion.wav2vec2:Wav2Vec2EmotionProvider"
+
+[project.entry-points."convers.vision"]
+null = "voice_agent.services.vision.null:NullVisionAnalyzer"
+mediapipe = "voice_agent.services.vision.mediapipe_specialist:MediaPipeSpecialist"
+vlm_scene = "voice_agent.services.vision.vlm_scene:VLMSceneAnalyzer"
+
+[project.entry-points."convers.event_sink"]
+null = "voice_agent.services.events.null:NullEventSink"
+jsonl = "voice_agent.services.events.jsonl:JsonlEventSink"
+
+[project.scripts]
+voice_agent = "voice_agent.cli:main"
+
+[tool.maturin]
+features = ["pyo3/extension-module"]
+manifest-path = "Cargo.toml"
+module-name = "audio_processor"
+# Bundle the browser-transport static files (HTML+JS) into the wheel so
+# `pip install voice_agent[browser]` works without checking out the repo.
+include = [
+    { path = "voice_agent/services/transport/static/*", format = "wheel" },
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = "-ra"
+
+# Pin PyTorch wheels to the CUDA 12.4 index so `uv sync` keeps the GPU
+# build instead of resolving the CPU wheel from PyPI. `explicit = true`
+# means the index is consulted only for packages mapped via
+# `[tool.uv.sources]` below — it doesn't shadow the default PyPI index.
+[[tool.uv.index]]
+name = "pytorch-cu124"
+url = "https://download.pytorch.org/whl/cu124"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu124" }
+torchvision = { index = "pytorch-cu124" }
+torchaudio = { index = "pytorch-cu124" }
+
+# Resolver-only constraints (not runtime deps). `coqui-tts` 0.27.x calls
+# `transformers.pytorch_utils.isin_mps_friendly`, which was removed in
+# transformers 5.0; without the cap, uv resolves transformers 5.x and
+# the TTS provider crashes at import time. Drop this when coqui-tts
+# ships a transformers-5-compatible release.
+[tool.uv]
+constraint-dependencies = [
+    "transformers<5",
+]

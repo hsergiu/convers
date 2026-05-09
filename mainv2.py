@@ -9,6 +9,14 @@ import sys
 from pathlib import Path
 from typing import List, Optional
 
+# Default-enable the STT input dump alongside this entrypoint. Each
+# utterance handed to STT lands as `stt_dumps/utt_NNNN.{wav,txt}` under
+# the directory mainv2.py is run from. Override or disable from the
+# shell — `VOICE_AGENT_STT_DUMP_DIR=/other/path` or
+# `VOICE_AGENT_STT_DUMP_DIR=` to turn off. Path is resolved against CWD,
+# so consistent results require running from `v2_proj/`.
+os.environ.setdefault("VOICE_AGENT_STT_DUMP_DIR", "./stt_dumps")
+
 from voice_agent.agent import HybridVoiceAgent
 from voice_agent.config import build_cli_overrides, parse_args, resolve_model_config
 
