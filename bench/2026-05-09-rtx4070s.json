@@ -1,0 +1,132 @@
+{
+  "endpoint": "http://127.0.0.1:8080/v1",
+  "model": "qwen3-30b-a3b-instruct-2507",
+  "target_profile": "E",
+  "rollup": {
+    "short_chitchat": {
+      "ttft_ms": 447,
+      "tokens_per_s": 35.8
+    },
+    "factual_qa": {
+      "ttft_ms": 195,
+      "tokens_per_s": 39.8
+    },
+    "rag_recall": {
+      "ttft_ms": 527,
+      "tokens_per_s": 34.3
+    },
+    "romanian_short": {
+      "ttft_ms": 456,
+      "tokens_per_s": 27.5
+    },
+    "long_decode": {
+      "ttft_ms": 483,
+      "tokens_per_s": 33.3
+    }
+  },
+  "gpu": "NVIDIA GeForce RTX 4070 SUPER, 590.48.01, 12282 MiB",
+  "verdict": {
+    "ttft_short_p50_s": 0.19517374499992002,
+    "tps_long_p50": 33.284828073740854,
+    "estimated_first_audio_s": 1.9056983652087012,
+    "criteria": {
+      "ttft_short_under_budget": true,
+      "tps_long_meets_target": true,
+      "vram_under_7gb": true
+    }
+  },
+  "raw": [
+    {
+      "name": "short_chitchat",
+      "ttft_s": 0.8613769900002808,
+      "decode_s": 1.0170471800011,
+      "decode_tokens": 33,
+      "tokens_per_s": 32.44687232696944,
+      "text_chars": 133,
+      "error": ""
+    },
+    {
+      "name": "short_chitchat",
+      "ttft_s": 0.03337674200156471,
+      "decode_s": 0.662569115000224,
+      "decode_tokens": 26,
+      "tokens_per_s": 39.241189200301335,
+      "text_chars": 105,
+      "error": ""
+    },
+    {
+      "name": "factual_qa",
+      "ttft_s": 0.34949834600047325,
+      "decode_s": 1.3400138520009932,
+      "decode_tokens": 53,
+      "tokens_per_s": 39.551829946277834,
+      "text_chars": 213,
+      "error": ""
+    },
+    {
+      "name": "factual_qa",
+      "ttft_s": 0.04084914399936679,
+      "decode_s": 1.419858455999929,
+      "decode_tokens": 57,
+      "tokens_per_s": 40.14484666350633,
+      "text_chars": 228,
+      "error": ""
+    },
+    {
+      "name": "rag_recall",
+      "ttft_s": 1.021009950000007,
+      "decode_s": 3.275558605000697,
+      "decode_tokens": 112,
+      "tokens_per_s": 34.192641166307624,
+      "text_chars": 448,
+      "error": ""
+    },
+    {
+      "name": "rag_recall",
+      "ttft_s": 0.03426087700063363,
+      "decode_s": 4.410150297000655,
+      "decode_tokens": 152,
+      "tokens_per_s": 34.465945549151755,
+      "text_chars": 610,
+      "error": ""
+    },
+    {
+      "name": "romanian_short",
+      "ttft_s": 0.872213129998272,
+      "decode_s": 2.515734168999188,
+      "decode_tokens": 70,
+      "tokens_per_s": 27.82487945769225,
+      "text_chars": 282,
+      "error": ""
+    },
+    {
+      "name": "romanian_short",
+      "ttft_s": 0.041040503998374334,
+      "decode_s": 2.6130399590001616,
+      "decode_tokens": 71,
+      "tokens_per_s": 27.17141762622223,
+      "text_chars": 287,
+      "error": ""
+    },
+    {
+      "name": "long_decode",
+      "ttft_s": 0.9141598669993982,
+      "decode_s": 8.76914006700099,
+      "decode_tokens": 285,
+      "tokens_per_s": 32.50033615867067,
+      "text_chars": 1140,
+      "error": ""
+    },
+    {
+      "name": "long_decode",
+      "ttft_s": 0.05293856599746505,
+      "decode_s": 8.688168713000778,
+      "decode_tokens": 296,
+      "tokens_per_s": 34.06931998881103,
+      "text_chars": 1185,
+      "error": ""
+    }
+  ],
+  "git_sha": "f33f3f342dc8dcf4850a3b3b416256cfa4424846",
+  "captured": "2026-05-09T16:43:11Z"
+}
